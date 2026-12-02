@@ -934,6 +934,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
+   +'<p class="hint">Versione 2 dicembre 2026 (ore 17)</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
@@ -1268,7 +1269,7 @@ applyBig();
 applyRecurring();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 render();
-if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){navigator.serviceWorker.register('sw.js').catch(function(){})}
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl&&!window.__rl){window.__rl=1;location.reload()}});navigator.serviceWorker.register('sw.js').then(function(r){r.update()}).catch(function(){})}
 getCap('downloads').then(function(c){
   DL=c;
   var a=document.activeElement;
