@@ -77,7 +77,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html,body{min-height:100%}
-html.big{font-size:118%}
+html.bigtext{font-size:118%}
+html{font-variant-numeric:lining-nums}
 body{
   background:var(--bg);color:var(--ink);
   font-family:var(--font-body);font-size:1.0625rem;line-height:1.5;
@@ -92,7 +93,7 @@ p{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:6px}
-.num{font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:lining-nums tabular-nums}
 
 /* Intestazione */
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:12px 8px;border-bottom:1px solid var(--line);margin-inline:-16px;padding-inline:16px}
@@ -129,6 +130,9 @@ label.f,div.f{display:flex;flex-direction:column;gap:6px;font-weight:500;font-si
 input[type=text],input[type=number],input[type=date],input[type=month],select,textarea{
   width:100%;min-width:0;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:11px 12px;min-height:48px;font-size:1.05rem
 }
+input[type=date],input[type=month]{display:block;max-width:100%;-webkit-appearance:none;appearance:none;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=month]::-webkit-date-and-time-value{text-align:left;min-width:0}
+.sheet .btn[type=submit]{position:sticky;bottom:0;box-shadow:0 -10px 14px -6px var(--surface)}
 textarea{min-height:90px;font-size:.85rem;font-family:ui-monospace,Menlo,Consolas,monospace}
 .chk{display:flex;align-items:center;gap:12px;font-weight:500;min-height:48px}
 .chk input{width:24px;height:24px;flex:none}
@@ -184,7 +188,7 @@ button.mv:first-of-type{border-top:0}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom,0px))}
 nav.tabs .in{max-width:640px;margin-inline:auto;display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
 nav.tabs button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;font-size:12px;font-weight:600;color:var(--muted);border-radius:10px;min-height:52px}
-html.big nav.tabs button{font-size:13px}
+html.bigtext nav.tabs button{font-size:13px}
 nav.tabs button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav.tabs button[aria-current="page"]{color:var(--accent);background:var(--soft)}
 .fab{position:fixed;right:max(16px,calc(50% - 304px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.25);padding-inline:22px}
@@ -550,7 +554,7 @@ function viewHome(){
   var up=upcoming();
   if(up.length){
     h+='<section class="blk"><div class="eyebrow">Prossime spese fisse del mese</div>'+up.slice(0,5).map(function(u){
-      return '<div class="cat-row"><span>'+esc(u.r.name)+' <span class="muted small">il '+Number(u.date.slice(8))+'</span></span><span class="num '+(u.r.t==='in'?'pos':'neg')+'">'+(u.r.t==='in'?'+':'−')+eur0.format(u.r.amt)+'</span></div>';
+      return '<div class="cat-row"><span>'+esc(u.r.name)+' <span class="muted small">'+WD[dowOf(u.date)]+' '+Number(u.date.slice(8))+'</span></span><span class="num '+(u.r.t==='in'?'pos':'neg')+'">'+(u.r.t==='in'?'+':'−')+eur0.format(u.r.amt)+'</span></div>';
     }).join('')+'<button type="button" class="link" data-act="gofisse" style="align-self:flex-start">Gestisci le spese fisse</button></section>';
   }
   h+='<section class="blk"><div class="eyebrow">Fondo di emergenza</div>';
@@ -955,7 +959,7 @@ function render(){
   window.scrollTo(0,y);
 }
 function renderSimOut(){var e=el('simOut');if(e)e.innerHTML=simOutHtml()}
-function applyBig(){document.documentElement.classList.toggle('big',!!S.big)}
+function applyBig(){document.documentElement.classList.toggle('bigtext',!!S.big)}
 
 /* ---------- Foglio di inserimento ---------- */
 var sheet={kind:'mov',id:null},formType='out',formCat=null,toastTimer=null,resetTimer=null,undoFn=null;
