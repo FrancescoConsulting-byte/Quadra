@@ -310,7 +310,7 @@ html.simplemode .qb{padding:24px 12px;font-size:1.25rem}
  .catgrid button:active,.pills button:active{transform:scale(.95)}
 }
 
-#splash{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1c8aa0,#0b3340 75%);color:#fff;transition:opacity .5s ease}
+#splash{position:fixed;top:-60px;left:0;right:0;bottom:-60px;padding:60px 0;z-index:100;display:grid;place-items:center;background:radial-gradient(circle at 50% 40%,#1c8aa0,#0b3340 75%);color:#fff;transition:opacity .5s ease}
 #splash.out{opacity:0;pointer-events:none}
 #splash .sp{display:flex;flex-direction:column;align-items:center;gap:18px}
 #splash svg{width:120px;height:120px;overflow:visible}
@@ -339,8 +339,9 @@ html.simplemode .qb{padding:24px 12px;font-size:1.25rem}
 <div id="splash" aria-hidden="true"><div class="sp"><svg viewBox="0 0 512 512"><rect class="tile" width="512" height="512" rx="112" fill="#135d73"/><rect class="ol" x="128" y="112" width="256" height="256" rx="78" pathLength="1"/><path class="tl" d="M300 300L394 394" pathLength="1"/><circle class="dot" cx="256" cy="240" r="18"/></svg><div class="wm">Quadra</div><div class="tg">I tuoi conti, in ordine</div></div></div>
 <script>(function(){var sp=document.getElementById('splash');if(!sp)return;var seen=false;try{seen=sessionStorage.getItem('quadra.splash')==='1';sessionStorage.setItem('quadra.splash','1')}catch(e){}
 var rm=false;try{rm=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
-function go(){sp.classList.add('out');setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},600)}
+function go(){sp.classList.add('out');try{if(tm&&old)tm.setAttribute('content',old);document.documentElement.style.background=hb||''}catch(e){}setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},600)}
 if(seen){sp.parentNode.removeChild(sp);return}
+var tm=document.querySelector('meta[name=theme-color]'),old=tm?tm.getAttribute('content'):null,hb=document.documentElement.style.background;if(tm)tm.setAttribute('content','#1c8aa0');document.documentElement.style.background='#0e4352';
 sp.addEventListener('click',go);setTimeout(go,rm?700:2600)})();</script>
 <div class="top"><div class="top-in">
   <div class="brand"><svg viewBox="0 0 512 512" width="30" height="30" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#135d73"/><rect x="128" y="112" width="256" height="256" rx="78" fill="none" stroke="#fff" stroke-width="44"/><path d="M300 300L394 394" stroke="#fff" stroke-width="44" stroke-linecap="round" fill="none"/><circle cx="256" cy="240" r="18" fill="#7fd1b0"/></svg>Quadra</div>
