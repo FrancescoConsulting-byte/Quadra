@@ -5,7 +5,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Quadra">
-<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="Quadra: entrate, spese, spese fisse, obiettivi e simulatore, in modo semplice. Informazioni educative, non consulenza finanziaria.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -96,7 +96,7 @@ button{cursor:pointer}
 .num{font-variant-numeric:lining-nums tabular-nums}
 
 /* Intestazione */
-.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:12px 8px;border-bottom:1px solid var(--line);margin-inline:-16px;padding-inline:16px}
+.top{position:sticky;top:0;z-index:5;background:var(--bg);background:linear-gradient(to bottom,var(--band) env(safe-area-inset-top,0px),var(--bg) env(safe-area-inset-top,0px));padding-block:calc(12px + env(safe-area-inset-top,0px)) 8px;border-bottom:1px solid var(--line);margin-inline:-16px;padding-inline:16px}
 .top-in{max-width:640px;margin-inline:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand{font-family:var(--font-display);font-weight:700;font-size:1.3rem;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
 .brand svg{flex:none;border-radius:8px}
@@ -235,7 +235,9 @@ ul.tight{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
 @media (prefers-reduced-motion: no-preference){
   .bar>span{transition:width .4s ease}
 }
-:root{--hero1:#12627a;--hero2:#1c8aa0;--hero3:#2aa39a}
+:root{--hero1:#12627a;--hero2:#1c8aa0;--hero3:#2aa39a;--band:#135d73}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--band:#0d1716}}
+:root[data-theme="dark"]{--band:#0d1716}
 .hello{margin:2px 2px 0;color:var(--muted);font-size:1rem}
 .hello b{display:block;color:var(--ink);font-family:var(--font-display);font-weight:600;font-size:1.3rem}
 .hero{position:relative;overflow:hidden;border-radius:24px;padding:20px;color:#fff;background:linear-gradient(145deg,var(--hero1),var(--hero2) 60%,var(--hero3));box-shadow:0 10px 28px rgba(0,0,0,.22);display:flex;flex-direction:column;gap:10px}
