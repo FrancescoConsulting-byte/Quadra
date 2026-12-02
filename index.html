@@ -711,7 +711,7 @@ function viewHome(){
   if(needsOnboarding())return viewOnb();
   curAnim=animNow&&!REDUCED;
   var ms=inMonth(cur),inc=sumT(ms,'in'),out=sumT(ms,'out'),bal=inc-out,sp=spentByCat(ms);
-  var h='<button type="button" class="link" data-act="gosettings" style="align-self:flex-start">Dati e backup</button>';
+  var h='';
   if(S.demo){h+='<div class="callout"><b>Dati di esempio</b><span>Stai vedendo dati di prova. Quando sei pronto, cancellali e inserisci i tuoi.</span><button type="button" class="btn small" data-act="clearDemo">Inizia da zero</button></div>'}
   else if(backupDue()){
     var days=S.lastBackup?Math.floor((Date.now()-S.lastBackup)/864e5):null;
