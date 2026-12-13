@@ -238,6 +238,11 @@ ul.tight{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
 :root{--hero1:#12627a;--hero2:#1c8aa0;--hero3:#2aa39a;--band:#135d73}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--band:#0d1716}}
 :root[data-theme="dark"]{--band:#0d1716}
+.mo{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:2px}
+.mo .t{display:flex;justify-content:space-between;font-weight:700}
+.mo .l{display:flex;justify-content:space-between;gap:10px;font-size:.92rem;color:var(--muted)}
+.mo .l b{color:var(--ink);font-weight:600}
+.mo button.l{background:none;border:0;padding:6px 0;min-height:36px;width:100%;font:inherit;text-align:left;color:var(--muted);text-decoration:underline dotted;cursor:pointer}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .hello{margin:2px 2px 0;color:var(--muted);font-size:1rem}
 .hello b{display:block;color:var(--ink);font-family:var(--font-display);font-weight:600;font-size:1.3rem}
@@ -615,8 +620,8 @@ function budgetAlerts(){
   Object.keys(S.budget).forEach(function(c){
     var lim=S.budget[c],s=sp[c]||0;
     if(!(lim>0))return;
-    if(s>lim)res.push(c+': hai superato il limite di '+eur0.format(lim)+' (speso '+eur0.format(s)+').');
-    else if(s>=lim*0.8)res.push(c+': hai speso '+eur0.format(s)+' su '+eur0.format(lim)+'.');
+    if(s>lim)res.push(c+': hai superato il limite di '+eur2.format(lim)+' (speso '+eur2.format(s)+').');
+    else if(s>=lim*0.8)res.push(c+': hai speso '+eur2.format(s)+' su '+eur2.format(lim)+'.');
   });
   return res;
 }
@@ -700,26 +705,26 @@ function wWeek(){
   S.movs.forEach(function(m){if(m.date>=mon&&m.date<=sun){if(m.t==='in')wi+=m.amt;else wo+=m.amt}});
   var ne=evs[0];
   return '<section class="blk"><div class="eyebrow">Questa settimana</div><div class="wk">'+cells+'</div>'
-   +'<div class="wsum"><span>Incassato <b class="num pos">'+eur0.format(wi)+'</b></span><span>Speso <b class="num neg">'+eur0.format(wo)+'</b></span></div>'
-   +(ne?'<p class="small muted">Prossima entrata: '+esc(ne.r.name)+', '+when(ne.date)+' · <b class="num pos">+'+eur0.format(ne.r.amt)+'</b></p>':'')+'</section>';
+   +'<div class="wsum"><span>Incassato <b class="num pos">'+eur2.format(wi)+'</b></span><span>Speso <b class="num neg">'+eur2.format(wo)+'</b></span></div>'
+   +(ne?'<p class="small muted">Prossima entrata: '+esc(ne.r.name)+', '+when(ne.date)+' · <b class="num pos">+'+eur2.format(ne.r.amt)+'</b></p>':'')+'</section>';
 }
 function wUpcoming(){
   var ev=nextEvents('out').slice(0,3);if(!ev.length)return '';
   return '<section class="blk"><div class="hh"><div class="eyebrow">Prossimi pagamenti</div><button type="button" class="link" data-act="gofisse">Gestisci</button></div>'
-   +ev.map(function(e){return '<div class="wrow">'+badge(e.r.cat)+'<div class="t">'+esc(e.r.name)+'<small>'+when(e.date)+'</small></div><b class="num neg">−'+eur0.format(e.r.amt)+'</b></div>'}).join('')+'</section>';
+   +ev.map(function(e){return '<div class="wrow">'+badge(e.r.cat)+'<div class="t">'+esc(e.r.name)+'<small>'+when(e.date)+'</small></div><b class="num neg">−'+eur2.format(e.r.amt)+'</b></div>'}).join('')+'</section>';
 }
 function wCats(ms,out){
   var by=spentByCat(ms),cs=Object.keys(by).sort(function(a,b){return by[b]-by[a]}).slice(0,3);
   if(!cs.length)return '';
   return '<section class="blk"><div class="hh"><div class="eyebrow">Dove vanno i soldi</div><button type="button" class="link" data-act="gosum">Riepilogo</button></div>'
-   +cs.map(function(c){var p=out?by[c]/out*100:0;return '<div><div class="cat-row"><span>'+esc(c)+'</span><span class="num">'+eur0.format(by[c])+' · '+Math.round(p)+'%</span></div>'+pbar(p,catCol(c))+'</div>'}).join('')+'</section>';
+   +cs.map(function(c){var p=out?by[c]/out*100:0;return '<div><div class="cat-row"><span>'+esc(c)+'</span><span class="num">'+eur2.format(by[c])+' · '+Math.round(p)+'%</span></div>'+pbar(p,catCol(c))+'</div>'}).join('')+'</section>';
 }
 function wGoal(){
   if(!S.goals.length)return '<section class="blk"><div class="eyebrow">Obiettivo</div><p class="small muted">Una vacanza, un\'auto, un lavoro in casa: scegli una cifra e una data e ti dico quanto mettere da parte.</p><button type="button" class="btn ghost small" data-act="gogoals" style="align-self:flex-start">Crea un obiettivo</button></section>';
   var open=S.goals.filter(function(g){return g.saved<g.target}).sort(function(a,b){return a.by.localeCompare(b.by)});
   var g=open[0]||S.goals[0],p=g.target>0?Math.min(100,g.saved/g.target*100):0;
   return '<section class="blk"><div class="hh"><div class="eyebrow">Obiettivo</div><button type="button" class="link" data-act="gogoals">Tutti</button></div>'
-   +'<div class="wrow"><div class="t">'+esc(g.name)+'<small>'+eur0.format(g.saved)+' su '+eur0.format(g.target)+' · entro '+esc(monthLabel(g.by))+'</small></div><b class="num">'+Math.round(p)+'%</b></div>'+pbar(p,'var(--accent)')+'</section>';
+   +'<div class="wrow"><div class="t">'+esc(g.name)+'<small>'+eur2.format(g.saved)+' su '+eur2.format(g.target)+' · entro '+esc(monthLabel(g.by))+'</small></div><b class="num">'+Math.round(p)+'%</b></div>'+pbar(p,'var(--accent)')+'</section>';
 }
 function wLimits(sp){
   var ks=Object.keys(S.budget).filter(function(c){return S.budget[c]>0});
@@ -727,17 +732,17 @@ function wLimits(sp){
   ks.sort(function(a,b){return (sp[b]||0)/S.budget[b]-(sp[a]||0)/S.budget[a]});
   return '<section class="blk"><div class="hh"><div class="eyebrow">Limiti di spesa</div><button type="button" class="link" data-act="gobudget">Modifica</button></div>'
    +ks.slice(0,3).map(function(c){var v=sp[c]||0,lim=S.budget[c],p=Math.min(100,v/lim*100);
-     return '<div><div class="cat-row"><span>'+esc(c)+'</span><span class="num'+(v>lim?' neg':'')+'">'+eur0.format(v)+' su '+eur0.format(lim)+'</span></div>'+pbar(p,v>lim?'var(--out)':(v>=lim*0.8?'var(--c2)':'var(--accent)'))+'</div>'}).join('')+'</section>';
+     return '<div><div class="cat-row"><span>'+esc(c)+'</span><span class="num'+(v>lim?' neg':'')+'">'+eur2.format(v)+' su '+eur2.format(lim)+'</span></div>'+pbar(p,v>lim?'var(--out)':(v>=lim*0.8?'var(--c2)':'var(--accent)'))+'</div>'}).join('')+'</section>';
 }
 function wFund(){
   var spend=avgSpend(),cov=spend>0?S.fund/spend:0,p=Math.min(100,S.target?cov/S.target*100:0);
   return '<section class="blk"><div class="wrow"><div class="ringw" style="background:conic-gradient(var(--accent) 0 '+p+'%,var(--soft) 0)"><i class="num">'+cov.toLocaleString('it-IT',{maximumFractionDigits:1})+'</i></div>'
-   +'<div class="t"><div class="eyebrow">Cuscinetto per imprevisti</div>'+(spend>0?'<span class="small">Coperti '+cov.toLocaleString('it-IT',{maximumFractionDigits:1})+' mesi su '+S.target+'. Hai messo da parte '+eur0.format(S.fund)+'.</span>':'<span class="small muted">Inserisci qualche spesa e calcolo di quanti mesi di spese disponi.</span>')+'</div></div>'
+   +'<div class="t"><div class="eyebrow">Cuscinetto per imprevisti</div>'+(spend>0?'<span class="small">Coperti '+cov.toLocaleString('it-IT',{maximumFractionDigits:1})+' mesi su '+S.target+'. Hai messo da parte '+eur2.format(S.fund)+'.</span>':'<span class="small muted">Inserisci qualche spesa e calcolo di quanti mesi di spese disponi.</span>')+'</div></div>'
    +'<button type="button" class="link" data-act="gofund" style="align-self:flex-start">Gestisci il cuscinetto</button></section>';
 }
 function wSave(inc){
   var setAside=inc*(S.tax+S.save)/100;
-  return '<section class="blk"><div class="eyebrow">Da mettere da parte questo mese</div>'+(inc>0?'<div class="big num">'+eur0.format(setAside)+'</div><p class="small muted">Su '+eur0.format(inc)+' di entrate: '+fmtPct(S.save)+' risparmio'+(S.tax>0?' e '+fmtPct(S.tax)+' tasse':'')+'. Puoi cambiare le percentuali nella sezione Piano.</p>':'<p class="muted">Appena registri un\'entrata, ti mostro quanto accantonare.</p>')+'</section>';
+  return '<section class="blk"><div class="eyebrow">Da mettere da parte questo mese</div>'+(inc>0?'<div class="big num">'+eur2.format(setAside)+'</div><p class="small muted">Su '+eur2.format(inc)+' di entrate: '+fmtPct(S.save)+' risparmio'+(S.tax>0?' e '+fmtPct(S.tax)+' tasse':'')+'. Puoi cambiare le percentuali nella sezione Piano.</p>':'<p class="muted">Appena registri un\'entrata, ti mostro quanto accantonare.</p>')+'</section>';
 }
 function wLast(ms){
   var last=ms.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,S.mode==='simple'?3:5);
@@ -787,46 +792,116 @@ function animateHome(){
   })});
 }
 
-function savedData(){
+function monthRows(){
   var cm=ym(new Date()),by={};
   S.movs.forEach(function(m){var k=m.date.slice(0,7);if(k>=cm)return;var o=by[k]||(by[k]={k:k,inc:0,out:0});if(m.t==='in')o.inc+=m.amt;else o.out+=m.amt});
-  var rows=Object.keys(by).sort().map(function(k){var o=by[k];o.left=round2(o.inc-o.out);return o});
-  var A=S.alloc.reduce(function(t,a){return t+a.amt},0),rem=A,tot=0;
-  rows.forEach(function(o){var asg=Math.min(Math.max(o.left,0),rem);rem=round2(rem-asg);o.asg=round2(asg);o.free=round2(o.left-o.asg);tot+=o.left});
-  return {rows:rows.reverse(),pool:round2(tot-A)};
+  return Object.keys(by).sort().map(function(k){var o=by[k];o.left=round2(o.inc-o.out);o.asg=0;o.items=[];return o});
 }
-function savRow(o){
-  return '<div class="srow"><div><b style="text-transform:capitalize">'+esc(monthLabel(o.k))+'</b><div class="small muted">'+(o.left<0?'Spesi più di quanto incassato':'Rimasto '+eur2.format(o.left)+' · assegnati '+eur2.format(o.asg))+'</div></div><b class="num '+(o.free<0?'neg':'pos')+'">'+(o.free<0?'−':'+')+eur2.format(Math.abs(o.free))+'</b></div>';
+function migrateAlloc(){
+  var legacy=S.alloc.filter(function(a){return !a.month});
+  if(!legacy.length)return;
+  var rows=monthRows(),idx={};rows.forEach(function(o){idx[o.k]=o});
+  S.alloc.forEach(function(a){if(a.month&&idx[a.month])idx[a.month].asg=round2(idx[a.month].asg+a.amt)});
+  var out=[];
+  S.alloc.forEach(function(a){
+    if(a.month){out.push(a);return}
+    var rem=a.amt;
+    rows.forEach(function(o){
+      var free=round2(Math.max(o.left,0)-o.asg);if(rem<=0||free<=0)return;
+      var take=round2(Math.min(free,rem));o.asg=round2(o.asg+take);rem=round2(rem-take);
+      out.push(Object.assign({},a,{id:uid(),amt:take,month:o.k}));
+    });
+    if(rem>0)out.push(Object.assign({},a,{id:uid(),amt:rem,month:rows.length?rows[0].k:ym(new Date(a.date+'T12:00:00'))}));
+  });
+  S.alloc=out;save();
+}
+function savedData(){
+  var rows=monthRows(),idx={},tot=0;rows.forEach(function(o){idx[o.k]=o});
+  S.alloc.forEach(function(a){var o=idx[a.month];if(o){o.asg=round2(o.asg+a.amt);o.items.push(a)}});
+  rows.forEach(function(o){o.free=round2(o.left-o.asg);tot+=o.free});
+  return {asc:rows,rows:rows.slice().reverse(),pool:round2(tot)};
+}
+function allocLabel(a){
+  var g=a.kind==='goal'?S.goals.find(function(o){return o.id===a.gid}):null;
+  var t=a.kind==='fund'?'Cuscinetto':(a.kind==='goal'?'Obiettivo '+(g?g.name:'(eliminato)'):'Già usati altrove');
+  return t+(a.prior&&a.kind!=='used'?' (già versati)':'');
+}
+function recordDeposit(kind,gid,amt){
+  var d=savedData(),rem=amt;
+  d.asc.forEach(function(o){
+    if(rem<=0||o.free<=0)return;
+    var take=round2(Math.min(o.free,rem));rem=round2(rem-take);
+    S.alloc.push({id:uid(),date:ymd(new Date()),amt:take,kind:kind,gid:gid||null,month:o.k});
+  });
+}
+function applyAlloc(a){
+  if(a.prior||a.kind==='used')return '';
+  if(a.kind==='fund'){S.fund=round2(S.fund+a.amt);return ''}
+  var g=S.goals.find(function(o){return o.id===a.gid});if(!g)return 'Obiettivo non trovato.';
+  g.saved=round2(g.saved+a.amt);return '';
+}
+function revertAlloc(a){
+  if(a.prior||a.kind==='used')return '';
+  if(a.kind==='fund'){if(S.fund<a.amt-0.001)return 'Nel cuscinetto ci sono solo '+eur2.format(S.fund)+': non posso togliere '+eur2.format(a.amt)+'.';S.fund=round2(S.fund-a.amt);return ''}
+  var g=S.goals.find(function(o){return o.id===a.gid});if(!g)return '';
+  if(g.saved<a.amt-0.001)return 'Nell\'obiettivo ci sono solo '+eur2.format(g.saved)+': non posso togliere '+eur2.format(a.amt)+'.';
+  g.saved=round2(g.saved-a.amt);return '';
+}
+function savRow(o,editable){
+  var h='<div class="mo"><div class="t"><b style="text-transform:capitalize">'+esc(monthLabel(o.k))+'</b><b class="num '+(o.free<0?'neg':'pos')+'">'+(o.free<0?'−':'+')+eur2.format(Math.abs(o.free))+'</b></div>';
+  if(o.left<0)return h+'<div class="l"><span>Spesi più di quanto incassato</span></div></div>';
+  h+='<div class="l"><span>Rimasto</span><b class="num">'+eur2.format(o.left)+'</b></div>';
+  if(!o.items.length)return h+'<div class="l"><span>Assegnati</span><b class="num">'+eur2.format(0)+'</b></div></div>';
+  o.items.forEach(function(a){
+    var line='<span>'+esc(allocLabel(a))+'</span><b class="num">− '+eur2.format(a.amt)+'</b>';
+    h+=editable?'<button type="button" class="l lb" data-act="savEdit" data-id="'+a.id+'" aria-label="Modifica assegnazione">'+line+'</button>':'<div class="l">'+line+'</div>';
+  });
+  return h+'<div class="l"><span>Liberi</span><b class="num">'+eur2.format(o.free)+'</b></div></div>';
 }
 function wSaved(){
   var d=savedData();
   if(!d.rows.length)return '<section class="blk"><div class="eyebrow">Risparmi dei mesi scorsi</div><p class="small muted">Quando finisce un mese ti mostro qui quanto ti è rimasto e quanto ne hai già messo da parte.</p></section>';
   return '<section class="blk"><div class="hh"><div class="eyebrow">Risparmi dei mesi scorsi</div><button type="button" class="link" data-act="gosaved" data-v="fund">Tutti i mesi</button></div>'
-   +'<div class="small muted">Da assegnare (non ancora messi da parte)</div><div class="big num'+(d.pool<0?' neg':'')+'">'+(d.pool<0?'−':'')+eur2.format(Math.abs(d.pool))+'</div>'
-   +d.rows.slice(0,3).map(savRow).join('')
+   +'<div class="small muted">Risparmiati e non ancora assegnati</div><div class="big num'+(d.pool<0?' neg':'')+'">'+(d.pool<0?'−':'')+eur2.format(Math.abs(d.pool))+'</div>'
+   +d.rows.slice(0,3).map(function(o){return savRow(o,false)}).join('')
    +'<div class="inl"><button type="button" class="btn small" data-act="gosaved" data-v="fund">Al cuscinetto</button><button type="button" class="btn ghost small" data-act="gosaved" data-v="goal">A un obiettivo</button></div></section>';
 }
-var savDest='fund';
+var savDest='fund',savEditId=null;
+function monthOpts(d,sel,extra,extraAmt){
+  return d.asc.filter(function(o){return o.free>0||o.k===extra}).map(function(o){
+    return '<option value="'+o.k+'"'+(o.k===sel?' selected':'')+'>'+esc(monthLabel(o.k))+' ('+eur2.format(o.free+(o.k===extra?(extraAmt||0):0))+' liberi)</option>'}).join('');
+}
+function destOpts(sel){
+  var open=S.goals.filter(function(g){return g.saved<g.target});
+  return '<option value="fund"'+(sel==='fund'?' selected':'')+'>Cuscinetto per imprevisti</option>'
+   +S.goals.map(function(g,i){var v='g:'+g.id;return '<option value="'+v+'"'+(sel===v||(sel==='goal'&&open[0]&&open[0].id===g.id)?' selected':'')+'>Obiettivo: '+esc(g.name)+'</option>'}).join('')
+   +'<option value="used"'+(sel==='used'?' selected':'')+'>Già usati altrove</option>';
+}
 function planSaved(){
-  var d=savedData(),open=S.goals.filter(function(g){return g.saved<g.target});
-  var h='<section class="blk"><h2>Risparmi dei mesi scorsi</h2><p class="small muted">Per ogni mese concluso vedi quanto ti è rimasto (entrate meno spese). Il totale qui sotto è ciò che non hai ancora messo nel cuscinetto o in un obiettivo.</p>'
-   +'<div class="small muted">Da assegnare</div><div class="big num'+(d.pool<0?' neg':'')+'">'+(d.pool<0?'−':'')+eur2.format(Math.abs(d.pool))+'</div>';
-  if(d.pool>0){
-    h+='<div style="display:grid;gap:12px"><label class="f" for="sv-amt">Importo in euro<input type="text" id="sv-amt" inputmode="decimal" autocomplete="off" placeholder="'+d.pool.toFixed(2).replace('.',',')+'"></label>'
-     +'<label class="f" for="sv-dest">Dove va<select id="sv-dest"><option value="fund"'+(savDest==='fund'?' selected':'')+'>Cuscinetto per imprevisti</option>'
-     +open.map(function(g,i){return '<option value="g:'+g.id+'"'+(savDest==='goal'&&i===0?' selected':'')+'>Obiettivo: '+esc(g.name)+'</option>'}).join('')
-     +'<option value="used">Già usati altrove</option></select></label></div>'
+  var d=savedData(),ed=savEditId?S.alloc.find(function(a){return a.id===savEditId}):null;
+  var h='<section class="blk"><h2>Risparmi dei mesi scorsi</h2><p class="small muted">Per ogni mese concluso vedi quanto ti è rimasto (entrate meno spese). Il totale è ciò che non hai ancora messo nel cuscinetto o in un obiettivo.</p>'
+   +'<div class="small muted">Risparmiati e non ancora assegnati</div><div class="big num'+(d.pool<0?' neg':'')+'">'+(d.pool<0?'−':'')+eur2.format(Math.abs(d.pool))+'</div></section>';
+  if(ed){
+    var dsel=ed.kind==='fund'?'fund':(ed.kind==='goal'?'g:'+ed.gid:'used');
+    h+='<section class="blk"><h2>Modifica assegnazione</h2>'
+     +'<label class="f" for="sv-amt">Importo in euro<input type="text" id="sv-amt" inputmode="decimal" autocomplete="off" value="'+String(ed.amt).replace('.',',')+'"></label>'
+     +'<label class="f" for="sv-dest">Dove va<select id="sv-dest">'+destOpts(dsel)+'</select></label>'
+     +'<label class="f" for="sv-month">Da quale mese<select id="sv-month">'+monthOpts(d,ed.month,ed.month,ed.amt)+'</select></label>'
+     +'<button type="button" class="btn" data-act="savSave">Salva</button>'
+     +'<button type="button" class="btn danger" data-act="savDelete">Elimina (i soldi tornano liberi)</button>'
+     +'<button type="button" class="link" data-act="savCancel" style="align-self:center">Annulla</button><div class="err" id="sv-err" role="alert" hidden></div>'
+     +(ed.prior?'<p class="hint">Questi soldi erano già versati prima: cambiando o eliminando non tocco il cuscinetto né l\'obiettivo.</p>':'<p class="hint">Se cambi o elimini, aggiorno di conseguenza il cuscinetto o l\'obiettivo.</p>')+'</section>';
+  }else if(d.asc.some(function(o){return o.free>0})){
+    var first=d.asc.find(function(o){return o.free>0});
+    h+='<section class="blk"><h2>Assegna</h2>'
+     +'<label class="f" for="sv-amt">Importo in euro<input type="text" id="sv-amt" inputmode="decimal" autocomplete="off" placeholder="'+first.free.toFixed(2).replace('.',',')+'"></label>'
+     +'<label class="f" for="sv-dest">Dove va<select id="sv-dest">'+destOpts(savDest)+'</select></label>'
+     +'<label class="f" for="sv-month">Da quale mese<select id="sv-month">'+monthOpts(d,first.k,null)+'</select></label>'
+     +'<label class="chk" for="sv-prior"><input type="checkbox" id="sv-prior"> Già versati prima: non aggiungere di nuovo al cuscinetto o all\'obiettivo</label>'
      +'<button type="button" class="btn" data-act="savAssign">Assegna</button><div class="err" id="sv-err" role="alert" hidden></div>'
-     +'<p class="hint">Il cuscinetto o l\'obiettivo aumentano della cifra scelta. "Già usati altrove" toglie la cifra dal totale senza metterla da nessuna parte, utile per i mesi passati in cui hai già versato o speso quei soldi.</p>';
-  }else if(d.rows.length){h+='<p class="small muted">Non c\'è niente da assegnare.</p>'}
-  h+='</section>';
-  if(d.rows.length)h+='<section class="blk"><h2>Mese per mese</h2>'+d.rows.map(savRow).join('')+'</section>';
-  if(S.alloc.length){
-    h+='<section class="blk"><h2>Già assegnati</h2>'+S.alloc.slice().reverse().map(function(a){
-      var g=a.kind==='goal'?S.goals.find(function(o){return o.id===a.gid}):null;
-      var to=a.kind==='fund'?'cuscinetto':(a.kind==='goal'?'obiettivo '+(g?g.name:'(eliminato)'):'già usati altrove');
-      return '<div class="srow"><div><b>'+eur2.format(a.amt)+'</b><div class="small muted">'+esc(to)+' · '+esc(dayLabel(a.date))+'</div></div></div>'}).join('')+'</section>';
+     +'<p class="hint">Se li assegni al cuscinetto o a un obiettivo, quella cifra viene aggiunta lì. Se hai già versato questi soldi in passato, spunta "già versati prima". "Già usati altrove" li toglie dai liberi senza metterli da nessuna parte.</p></section>';
   }
+  if(d.rows.length)h+='<section class="blk"><h2>Mese per mese</h2><p class="small muted">Tocca una riga di assegnazione per modificarla o eliminarla.</p>'+d.rows.map(function(o){return savRow(o,true)}).join('')+'</section>';
   return h;
 }
 function viewMore(){
@@ -872,15 +947,15 @@ function viewSum(){
    +'<button type="button" data-act="sumperiod" data-v="month" aria-pressed="'+(!year)+'">Mese</button>'
    +'<button type="button" data-act="sumperiod" data-v="year" aria-pressed="'+year+'">Anno</button></div>';
   if(!ms.length){return h+'<p class="muted">Nessun movimento in '+esc(label)+'. Cambia periodo o tocca “+ Aggiungi”.</p></section>'}
-  h+='<div><div class="eyebrow">Spese di '+esc(label)+'</div><div class="big num neg">'+eur0.format(out)+'</div>';
+  h+='<div><div class="eyebrow">Spese di '+esc(label)+'</div><div class="big num neg">'+eur2.format(out)+'</div>';
   if(prev>0){
     var d=(out-prev)/prev*100,ad=Math.abs(Math.round(d)),than=year?'dell\'anno scorso':'del mese scorso';
     h+='<p class="small muted">'+(ad===0?'Uguali '+(year?'all\'anno scorso':'al mese scorso'):ad+'% '+(d>0?'in più':'in meno')+' '+than)+'</p>';
   }
   h+='</div>';
   var saved=inc-out;
-  h+='<div class="row"><div class="kv"><div class="k">Entrate</div><div class="v num pos">'+eur0.format(inc)+'</div></div>'
-   +'<div class="kv"><div class="k">'+(saved>=0?'Risparmiato':'Speso in più')+'</div><div class="v num '+(saved>=0?'pos':'neg')+'">'+eur0.format(Math.abs(saved))+'</div>'
+  h+='<div class="row"><div class="kv"><div class="k">Entrate</div><div class="v num pos">'+eur2.format(inc)+'</div></div>'
+   +'<div class="kv"><div class="k">'+(saved>=0?'Risparmiato':'Speso in più')+'</div><div class="v num '+(saved>=0?'pos':'neg')+'">'+eur2.format(Math.abs(saved))+'</div>'
    +(inc>0?'<div class="k">'+Math.round(Math.abs(saved)/inc*100)+'% delle entrate</div>':'')+'</div></div></section>';
   var byCat=spentByCat(ms);
   var cats=Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a]});
@@ -888,13 +963,13 @@ function viewSum(){
   if(cats.length){
     h+='<section class="blk"><h2>Per categoria</h2>'+cats.map(function(c){
       var p=out?byCat[c]/out*100:0;
-      return '<div class="cat-row"><span>'+esc(c)+(FIXED.indexOf(c)>-1?' <span class="chip">Fissa</span>':'')+'</span><span class="num">'+eur0.format(byCat[c])+' · '+Math.round(p)+'%</span><div class="bar out"><span style="width:'+p+'%"></span></div></div>';
-    }).join('')+'<p class="small muted">Spese fisse (casa, mutuo, rate, bollette): '+eur0.format(fixed)+', il '+Math.round(out?fixed/out*100:0)+'% del totale. Le altre sono più facili da ridurre.</p></section>';
+      return '<div class="cat-row"><span>'+esc(c)+(FIXED.indexOf(c)>-1?' <span class="chip">Fissa</span>':'')+'</span><span class="num">'+eur2.format(byCat[c])+' · '+Math.round(p)+'%</span><div class="bar out"><span style="width:'+p+'%"></span></div></div>';
+    }).join('')+'<p class="small muted">Spese fisse (casa, mutuo, rate, bollette): '+eur2.format(fixed)+', il '+Math.round(out?fixed/out*100:0)+'% del totale. Le altre sono più facili da ridurre.</p></section>';
   }
   var mutuo=byCat['Mutuo']||0,fin=byCat['Finanziamenti e rate']||0,rate=mutuo+fin;
   if(rate>0){
-    h+='<section class="blk"><h2>Mutuo e finanziamenti</h2><div class="row"><div class="kv"><div class="k">Mutuo</div><div class="v num">'+eur0.format(mutuo)+'</div></div>'
-     +'<div class="kv"><div class="k">Finanziamenti</div><div class="v num">'+eur0.format(fin)+'</div></div></div>';
+    h+='<section class="blk"><h2>Mutuo e finanziamenti</h2><div class="row"><div class="kv"><div class="k">Mutuo</div><div class="v num">'+eur2.format(mutuo)+'</div></div>'
+     +'<div class="kv"><div class="k">Finanziamenti</div><div class="v num">'+eur2.format(fin)+'</div></div></div>';
     if(inc>0){
       var rp=rate/inc*100;
       h+='<div class="callout'+(rp>35?'':' info')+'">Le rate pesano il <b>'+Math.round(rp)+'%</b> delle entrate. Come riferimento indicativo, le banche guardano che le rate restino entro circa un terzo del reddito.'
@@ -904,7 +979,7 @@ function viewSum(){
   }
   var rows=sanRows(ms),san=rows.reduce(function(s,m){return s+m.amt},0);
   if(san>0){
-    h+='<section class="blk"><h2>Spese sanitarie</h2><div class="big num">'+eur0.format(san)+'</div>'
+    h+='<section class="blk"><h2>Spese sanitarie</h2><div class="big num">'+eur2.format(san)+'</div>'
      +rows.map(function(m){return '<div class="cat-row"><span>'+esc(m.note||'Spesa sanitaria')+' <span class="muted small">'+dmy(m.date)+'</span></span><span class="num">'+eur2.format(m.amt)+'</span></div>'}).join('')
      +'<p class="small muted">Conserva scontrini e fatture: alcune spese sanitarie sono detraibili nella dichiarazione dei redditi. Chiedi a un CAF o al tuo commercialista quali e a quali condizioni.</p>'
      +'<button type="button" class="btn ghost small" data-act="copySan" style="align-self:flex-start">Copia l\'elenco per il CAF</button>'
@@ -940,13 +1015,13 @@ function listHtml(){
 }
 function viewList(){
   var ms=inMonth(cur),inc=sumT(ms,'in'),out=sumT(ms,'out');
-  var h='<section class="blk"><div class="row"><div class="kv"><div class="k">Entrate</div><div class="v num pos">'+eur0.format(inc)+'</div></div><div class="kv"><div class="k">Spese</div><div class="v num neg">'+eur0.format(out)+'</div></div></div></section>';
+  var h='<section class="blk"><div class="row"><div class="kv"><div class="k">Entrate</div><div class="v num pos">'+eur2.format(inc)+'</div></div><div class="kv"><div class="k">Spese</div><div class="v num neg">'+eur2.format(out)+'</div></div></div></section>';
   if(!ms.length){h+='<section class="blk"><p class="muted">Nessun movimento in questo mese. Tocca “+ Aggiungi” per inserire il primo.</p></section>';return h}
   var byCat=spentByCat(ms);
   var cats=Object.keys(byCat).sort(function(a,b){return byCat[b]-byCat[a]});
   if(cats.length){
     h+='<section class="blk"><h2>Dove vanno le spese</h2>'+cats.map(function(c){var p=out?byCat[c]/out*100:0;
-      return '<div class="cat-row"><span>'+esc(c)+'</span><span class="num">'+eur0.format(byCat[c])+' · '+Math.round(p)+'%</span><div class="bar out"><span style="width:'+p+'%"></span></div></div>'}).join('')+'</section>';
+      return '<div class="cat-row"><span>'+esc(c)+'</span><span class="num">'+eur2.format(byCat[c])+' · '+Math.round(p)+'%</span><div class="bar out"><span style="width:'+p+'%"></span></div></div>'}).join('')+'</section>';
   }
   var allCats=CATS_OUT.concat(CATS_IN.filter(function(c){return CATS_OUT.indexOf(c)<0}));
   h+='<section class="blk"><h2>Movimenti</h2><p class="hint">Tocca un movimento per modificarlo o eliminarlo.</p>'
@@ -980,12 +1055,12 @@ function planQuote(){
    +'<label class="f" for="s-tax">Tasse e contributi (%)<input type="text" inputmode="decimal" id="s-tax" data-set="tax" value="'+S.tax+'"></label></div>'
    +'<p class="hint">Se lavori in proprio, tieni da parte subito la quota per imposte e contributi, su un conto separato. Chiedi al tuo commercialista la percentuale giusta.</p>';
   if(inc>0){
-    h+='<div class="eyebrow">Entrate di '+esc(monthLabel(cur))+': '+eur0.format(inc)+'</div>'
-     +'<div class="cat-row"><span>Risparmio</span><span class="num">'+eur0.format(sav)+'</span></div>'
-     +(S.tax>0?'<div class="cat-row"><span>Tasse e contributi</span><span class="num">'+eur0.format(tax)+'</span></div>':'')
-     +'<div class="cat-row"><span><b>Disponibile per vivere</b></span><span class="num"><b>'+eur0.format(free)+'</b></span></div>'
+    h+='<div class="eyebrow">Entrate di '+esc(monthLabel(cur))+': '+eur2.format(inc)+'</div>'
+     +'<div class="cat-row"><span>Risparmio</span><span class="num">'+eur2.format(sav)+'</span></div>'
+     +(S.tax>0?'<div class="cat-row"><span>Tasse e contributi</span><span class="num">'+eur2.format(tax)+'</span></div>':'')
+     +'<div class="cat-row"><span><b>Disponibile per vivere</b></span><span class="num"><b>'+eur2.format(free)+'</b></span></div>'
      +'<div class="bar out" role="img" aria-label="Spese rispetto al disponibile"><span style="width:'+Math.min(100,free>0?out/free*100:100)+'%"></span></div>'
-     +'<p class="small '+(out>free?'neg':'muted')+'">Hai già speso '+eur0.format(out)+' su '+eur0.format(Math.max(0,free))+' disponibili.'+(out>free?' Stai spendendo più della quota prevista.':'')+'</p>';
+     +'<p class="small '+(out>free?'neg':'muted')+'">Hai già speso '+eur2.format(out)+' su '+eur2.format(Math.max(0,free))+' disponibili.'+(out>free?' Stai spendendo più della quota prevista.':'')+'</p>';
   }else{h+='<p class="muted">Registra un\'entrata in questo mese e qui vedrai la divisione in euro.</p>'}
   h+='</section>';
   h+='<section class="blk"><h2 id="fondo">Fondo di emergenza</h2><p class="small muted">Sono i soldi per le emergenze e per i mesi senza entrate. Si tengono fermi e disponibili, per esempio su un conto deposito libero o in BOT, non in investimenti che possono scendere.</p>'
@@ -993,12 +1068,12 @@ function planQuote(){
    +'<div class="grid2"><label class="f" for="s-tgt">Obiettivo in mesi<select id="s-tgt" data-set="target">'+[3,6,9,12].map(function(n){return '<option value="'+n+'"'+(S.target===n?' selected':'')+'>'+n+' mesi</option>'}).join('')+'</select></label>'
    +'<label class="f" for="s-spend">Spese mensili per vivere (€)<input type="text" inputmode="decimal" id="s-spend" data-set="spend" value="'+(S.spendOverride!=null?S.spendOverride:Math.round(spend))+'"></label></div>'
    +'<p class="hint">'+(S.spendOverride!=null?'Cifra inserita da te. Svuota il campo per tornare alla media calcolata.':'Calcolata come media degli ultimi mesi registrati. Puoi scrivere tu una cifra diversa.')+'</p>';
-  h+='<div><div class="eyebrow">Hai messo da parte</div><div class="big num">'+eur0.format(S.fund)+'</div></div>';
+  h+='<div><div class="eyebrow">Hai messo da parte</div><div class="big num">'+eur2.format(S.fund)+'</div></div>';
   if(spend>0){
     h+='<div class="bar" role="img" aria-label="'+Math.round(pct)+' per cento dell\'obiettivo"><span style="width:'+pct+'%"></span></div>'
-     +'<p class="small">'+covered.toLocaleString('it-IT',{maximumFractionDigits:1})+' mesi coperti su '+S.target+'. Obiettivo: '+eur0.format(goal)+'.'
-     +(missing>0?' Mancano '+eur0.format(missing)+'.':' <b class="pos">Obiettivo raggiunto.</b>')+'</p>';
-    if(missing>0&&sav>0){h+='<p class="small muted">Mettendo da parte '+eur0.format(sav)+' al mese (come questo mese) ci arrivi in circa '+Math.ceil(missing/sav)+' mesi.</p>'}
+     +'<p class="small">'+covered.toLocaleString('it-IT',{maximumFractionDigits:1})+' mesi coperti su '+S.target+'. Obiettivo: '+eur2.format(goal)+'.'
+     +(missing>0?' Mancano '+eur2.format(missing)+'.':' <b class="pos">Obiettivo raggiunto.</b>')+'</p>';
+    if(missing>0&&sav>0){h+='<p class="small muted">Mettendo da parte '+eur2.format(sav)+' al mese (come questo mese) ci arrivi in circa '+Math.ceil(missing/sav)+' mesi.</p>'}
   }else{h+='<p class="small muted">Inserisci le spese mensili per calcolare l\'obiettivo.</p>'}
   h+='<div class="grid2"><label class="f" for="s-fadd">Importo (€)<input type="text" inputmode="decimal" id="s-fadd" placeholder="es. 100"></label>'
    +'<div style="display:flex;gap:8px;align-items:flex-end"><button type="button" class="btn" data-act="fundAdd" style="flex:1">Versa</button><button type="button" class="btn ghost" data-act="fundSub" style="flex:1">Preleva</button></div></div>'
@@ -1013,13 +1088,13 @@ function planFisse(){
   var tin=tot(ins),tout=tot(outs),left=tin-tout;
   var h='<section class="blk"><h2>Entrate e spese fisse</h2><p class="small muted">Inserisci una volta stipendio, pensione, mutuo, rate, bollette e abbonamenti. Vengono registrati da soli: ogni mese nel giorno che indichi, oppure ogni settimana (per esempio una paga settimanale).</p>';
   if(S.rec.length){
-    h+='<div class="row"><div class="kv"><div class="k">Entrate fisse</div><div class="v num pos">'+eur0.format(tin)+'</div></div>'
-     +'<div class="kv"><div class="k">Spese fisse</div><div class="v num neg">'+eur0.format(tout)+'</div></div>'
-     +((wIn.length||wOut.length)?'':'<div class="kv"><div class="k">'+(left>=0?'Restano':'Mancano')+' ogni mese</div><div class="v num '+(left>=0?'pos':'neg')+'">'+eur0.format(Math.abs(left))+'</div></div>')+'</div>';
+    h+='<div class="row"><div class="kv"><div class="k">Entrate fisse</div><div class="v num pos">'+eur2.format(tin)+'</div></div>'
+     +'<div class="kv"><div class="k">Spese fisse</div><div class="v num neg">'+eur2.format(tout)+'</div></div>'
+     +((wIn.length||wOut.length)?'':'<div class="kv"><div class="k">'+(left>=0?'Restano':'Mancano')+' ogni mese</div><div class="v num '+(left>=0?'pos':'neg')+'">'+eur2.format(Math.abs(left))+'</div></div>')+'</div>';
     if(outs.length)h+='<div><div class="eyebrow">Spese</div>'+outs.map(recRow).join('')+'</div>';
     if(ins.length)h+='<div><div class="eyebrow">Entrate</div>'+ins.map(recRow).join('')+'</div>';
     h+='<p class="hint">Tocca una voce per cambiarla o eliminarla. Se cambi l\'importo, vale dai mesi futuri: quelli già registrati restano come sono.</p>'
-     +((wIn.length||wOut.length)?'<div class="callout info"><b>Ogni settimana</b><span>'+(wIn.length?'Entrate: <b class="num pos">+'+eur0.format(wsum(wIn))+'</b> ':'')+(wOut.length?'Spese: <b class="num neg">−'+eur0.format(wsum(wOut))+'</b>':'')+'</span><span class="hint">Le voci settimanali non sono nei totali mensili qui sopra: ogni settimana vale la cifra indicata.</span></div>':'');
+     +((wIn.length||wOut.length)?'<div class="callout info"><b>Ogni settimana</b><span>'+(wIn.length?'Entrate: <b class="num pos">+'+eur2.format(wsum(wIn))+'</b> ':'')+(wOut.length?'Spese: <b class="num neg">−'+eur2.format(wsum(wOut))+'</b>':'')+'</span><span class="hint">Le voci settimanali non sono nei totali mensili qui sopra: ogni settimana vale la cifra indicata.</span></div>':'');
   }else{h+='<p class="muted">Non hai ancora inserito spese o entrate fisse.</p>'}
   h+='<button type="button" class="btn" data-act="recAdd">+ Aggiungi spesa o entrata fissa</button>'
    +'<p class="hint">La voce viene registrata quando apri l\'app dal giorno indicato in poi. Nei mesi più corti uso l\'ultimo giorno del mese.</p></section>';
@@ -1034,12 +1109,12 @@ function planFisse(){
       else if(li.done){h+='<p class="small pos">Finito: ultima rata a '+esc(monthLabel(li.until))+'.</p>'}
       else{
         grand+=li.total;
-        h+='<p class="small">Restano <b class="num">'+li.n+'</b> rate, da pagare in tutto <b class="num">'+eur0.format(li.total)+'</b>. Ultima rata: '+esc(monthLabel(li.until))+'.</p>'
-         +'<p class="small muted">Dal mese dopo hai '+eur0.format(r.amt)+' in più ogni mese ('+esc(monthLabel(shiftMonth(li.until,1)))+').</p>';
+        h+='<p class="small">Restano <b class="num">'+li.n+'</b> rate, da pagare in tutto <b class="num">'+eur2.format(li.total)+'</b>. Ultima rata: '+esc(monthLabel(li.until))+'.</p>'
+         +'<p class="small muted">Dal mese dopo hai '+eur2.format(r.amt)+' in più ogni mese ('+esc(monthLabel(shiftMonth(li.until,1)))+').</p>';
       }
       h+='</div>';
     });
-    if(grand>0)h+='<div class="callout info"><b>Ancora da pagare in tutto: <span class="num">'+eur0.format(grand)+'</span></b><span>È la somma delle rate che restano, interessi compresi, secondo le date che hai inserito.</span></div>';
+    if(grand>0)h+='<div class="callout info"><b>Ancora da pagare in tutto: <span class="num">'+eur2.format(grand)+'</span></b><span>È la somma delle rate che restano, interessi compresi, secondo le date che hai inserito.</span></div>';
     h+='</section>';
   }
   return h;
@@ -1052,8 +1127,8 @@ function planGoals(){
     var ml=Math.max(1,monthsDiff(nowK,g.by)+1),late=g.by<nowK&&!done;
     h+='<div class="goal"><div style="display:flex;justify-content:space-between;gap:12px"><b>'+esc(g.name)+'</b><span class="muted small">entro '+esc(monthLabel(g.by))+'</span></div>'
      +'<div class="bar" role="img" aria-label="'+Math.round(p)+' per cento"><span style="width:'+p+'%"></span></div>'
-     +'<p class="small"><b class="num">'+eur0.format(g.saved)+'</b> su <span class="num">'+eur0.format(g.target)+'</span>'+(done?' <b class="pos">Obiettivo raggiunto.</b>':'')+'</p>';
-    if(!done){h+=late?'<p class="small neg">La scadenza è passata: mancano '+eur0.format(left)+'. Puoi spostarla con Modifica.</p>':'<p class="small muted">Per arrivarci metti da parte circa <b class="num">'+eur0.format(Math.ceil(left/ml))+'</b> al mese per '+ml+(ml===1?' mese':' mesi')+'.</p>'}
+     +'<p class="small"><b class="num">'+eur2.format(g.saved)+'</b> su <span class="num">'+eur2.format(g.target)+'</span>'+(done?' <b class="pos">Obiettivo raggiunto.</b>':'')+'</p>';
+    if(!done){h+=late?'<p class="small neg">La scadenza è passata: mancano '+eur2.format(left)+'. Puoi spostarla con Modifica.</p>':'<p class="small muted">Per arrivarci metti da parte circa <b class="num">'+eur2.format(Math.ceil(left/ml))+'</b> al mese per '+ml+(ml===1?' mese':' mesi')+'.</p>'}
     h+='<div class="inl"><label class="f" for="gadd-'+g.id+'">Importo (€)<input type="text" id="gadd-'+g.id+'" inputmode="decimal" placeholder="es. 50"></label>'
      +'<button type="button" class="btn small" data-act="goalAdd" data-id="'+g.id+'">Versa</button><button type="button" class="btn ghost small" data-act="goalSub" data-id="'+g.id+'">Preleva</button></div>'
      +'<div style="display:flex;gap:16px"><button type="button" class="link" data-act="goalEdit" data-id="'+g.id+'">Modifica</button><button type="button" class="link" data-act="goalDel" data-id="'+g.id+'">Elimina</button></div></div>';
@@ -1079,8 +1154,8 @@ function planBudget(){
     h+='<div class="bud"><div class="top2"><b>'+esc(c)+'</b><input type="text" id="bud-'+i+'" data-bud="'+esc(c)+'" inputmode="decimal" aria-label="Limite mensile per '+esc(c)+' in euro" placeholder="Nessun limite" value="'+(has?String(lim).replace('.',','):'')+'"></div>';
     if(has){
       h+='<div class="bar'+cls+'" role="img" aria-label="'+Math.round(p)+' per cento del limite"><span style="width:'+p+'%"></span></div>'
-       +'<p class="small '+(s>lim?'neg':'muted')+'">Speso '+eur0.format(s)+' su '+eur0.format(lim)+(s>lim?'. Limite superato di '+eur0.format(s-lim)+'.':'.')+'</p>';
-    }else if(s>0){h+='<p class="small muted">Speso '+eur0.format(s)+' questo mese.</p>'}
+       +'<p class="small '+(s>lim?'neg':'muted')+'">Speso '+eur2.format(s)+' su '+eur2.format(lim)+(s>lim?'. Limite superato di '+eur2.format(s-lim)+'.':'.')+'</p>';
+    }else if(s>0){h+='<p class="small muted">Speso '+eur2.format(s)+' questo mese.</p>'}
     h+='</div>';
   });
   h+='</section>';
@@ -1404,17 +1479,42 @@ var ACT={
     if(v==='other')el('f-date').focus();
   },
   setmode:function(x,v){S.mode=v;save();applyBig();animNow=true;render()},
-  gosaved:function(x,v){tab='plan';planView='saved';savDest=v||'fund';animNow=false;render();window.scrollTo(0,0)},
+  gosaved:function(x,v){tab='plan';planView='saved';savEditId=null;savDest=v||'fund';animNow=false;render();window.scrollTo(0,0)},
   savAssign:function(){
-    var d=savedData(),amt=num(val('sv-amt')),dest=val('sv-dest'),err=el('sv-err');
+    var d=savedData(),amt=num(val('sv-amt')),dest=val('sv-dest'),mk=val('sv-month'),err=el('sv-err'),pr=el('sv-prior')&&el('sv-prior').checked;
     function fail(m){err.textContent=m;err.hidden=false}
+    var row=d.asc.find(function(o){return o.k===mk});
     if(!(amt>0))return fail('Scrivi un importo maggiore di zero.');
-    if(amt>d.pool+0.001)return fail('Puoi assegnare al massimo '+eur2.format(d.pool)+'.');
-    var a={id:uid(),date:ymd(new Date()),amt:round2(amt)};
-    if(dest==='fund'){a.kind='fund';S.fund=round2(S.fund+a.amt)}
-    else if(dest&&dest.indexOf('g:')===0){var g=S.goals.find(function(o){return o.id===dest.slice(2)});if(!g)return fail('Obiettivo non trovato.');a.kind='goal';a.gid=g.id;g.saved=round2(g.saved+a.amt)}
+    if(!row||amt>row.free+0.001)return fail('Di quel mese puoi assegnare al massimo '+eur2.format(row?Math.max(row.free,0):0)+'.');
+    var a={id:uid(),date:ymd(new Date()),amt:round2(amt),month:mk};
+    if(dest==='fund'){a.kind='fund'}
+    else if(dest&&dest.indexOf('g:')===0){a.kind='goal';a.gid=dest.slice(2)}
     else a.kind='used';
+    if(pr&&a.kind!=='used')a.prior=true;
+    var e=applyAlloc(a);if(e)return fail(e);
     S.alloc.push(a);save();render();toast('Assegnati '+eur2.format(a.amt));
+  },
+  savEdit:function(x){savEditId=x.getAttribute('data-id');render();window.scrollTo(0,0)},
+  savCancel:function(){savEditId=null;render()},
+  savDelete:function(){
+    var a=S.alloc.find(function(o){return o.id===savEditId}),err=el('sv-err');if(!a)return;
+    var e=revertAlloc(a);if(e){err.textContent=e;err.hidden=false;return}
+    S.alloc=S.alloc.filter(function(o){return o.id!==a.id});savEditId=null;save();render();toast('Assegnazione eliminata');
+  },
+  savSave:function(){
+    var old=S.alloc.find(function(o){return o.id===savEditId}),err=el('sv-err');if(!old)return;
+    function fail(m){err.textContent=m;err.hidden=false}
+    var amt=num(val('sv-amt')),dest=val('sv-dest'),mk=val('sv-month');
+    if(!(amt>0))return fail('Scrivi un importo maggiore di zero.');
+    var d0=savedData(),row=d0.asc.find(function(o){return o.k===mk});
+    var avail=row?row.free+(old.month===mk?old.amt:0):0;
+    if(amt>avail+0.001)return fail('Di quel mese puoi assegnare al massimo '+eur2.format(Math.max(avail,0))+'.');
+    var n={id:old.id,date:old.date,amt:round2(amt),month:mk};
+    if(dest==='fund')n.kind='fund';else if(dest&&dest.indexOf('g:')===0){n.kind='goal';n.gid=dest.slice(2)}else n.kind='used';
+    if(old.prior&&n.kind!=='used')n.prior=true;
+    var e=revertAlloc(old);if(e)return fail(e);
+    e=applyAlloc(n);if(e){applyAlloc(old);return fail(e)}
+    S.alloc=S.alloc.map(function(o){return o.id===old.id?n:o});savEditId=null;save();render();toast('Assegnazione salvata');
   },
   gogoals:function(){tab='plan';planView='goals';render();window.scrollTo(0,0)},
   edit:function(x){openSheet('mov',x.getAttribute('data-id'))},
@@ -1465,7 +1565,7 @@ var ACT={
     function fail(m){err.textContent=m;err.hidden=false}
     if(!(amt>0))return fail('Scrivi un importo maggiore di zero.');
     if(sign<0&&amt>S.fund)return fail('Non puoi prelevare più di quanto hai nel fondo ('+eur2.format(S.fund)+').');
-    S.fund=round2(S.fund+sign*amt);save();render();toast(sign>0?'Versamento registrato':'Prelievo registrato');
+    S.fund=round2(S.fund+sign*amt);if(sign>0)recordDeposit('fund',null,round2(amt));save();render();toast(sign>0?'Versamento registrato':'Prelievo registrato');
   },
   quiz:function(x,v){S.quiz[x.getAttribute('data-k')]=Number(v);save();render()},
   /* Obiettivi */
@@ -1495,7 +1595,7 @@ var ACT={
     if(!g)return;
     if(!(amt>0)){toast('Scrivi un importo maggiore di zero.');return}
     if(sign<0&&amt>g.saved){toast('Non puoi prelevare più di '+eur2.format(g.saved)+'.');return}
-    g.saved=round2(g.saved+sign*amt);save();render();toast(sign>0?'Versamento registrato':'Prelievo registrato');
+    g.saved=round2(g.saved+sign*amt);if(sign>0)recordDeposit('goal',g.id,round2(amt));save();render();toast(sign>0?'Versamento registrato':'Prelievo registrato');
   },
   /* Riepilogo sanitarie */
   copySan:function(){
@@ -1588,6 +1688,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!el('sheet'
 
 applyBig();
 applyRecurring();
+try{migrateAlloc()}catch(e){}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 render();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl&&!window.__rl){window.__rl=1;location.reload()}});navigator.serviceWorker.register('sw.js').then(function(r){r.update()}).catch(function(){})}
