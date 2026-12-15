@@ -736,8 +736,9 @@ function wkCalc(exId){
   }
   var cur=monOf(td),start=S.wk.start;
   if(cur<start)return {future:true,start:start};
-  var quota=round2(dvFixed()*12/52),A=S.wk.p0;
-  S.alloc.forEach(function(a){if(!a.inc&&a.date>=S.wk.since)A-=a.amt});
+  var quota=round2(dvFixed()*12/52),sm=start.slice(0,7),A=0;
+  savedData().asc.forEach(function(o){if(o.k<sm)A+=o.free});
+  S.alloc.forEach(function(a){if(!a.inc&&a.month>=sm)A-=a.amt});
   A=round2(A);
   for(var w=start,g=0;w<=cur&&g<300;w=addDays(w,7),g++){
     var inc=S.movs.filter(function(m){return isPaga(m)&&m.date>=addDays(w,-7)&&m.date<=addDays(w,-1)});
@@ -1539,7 +1540,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
-   +'<p class="hint">Versione 15 dicembre 2026 (straordinarie)</p>'
+   +'<p class="hint">Versione 15 dicembre 2026 (avanzo corretto)</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
