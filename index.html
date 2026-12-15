@@ -428,6 +428,7 @@ sp.addEventListener('click',go);setTimeout(go,rm?700:3200)})();</script>
         <input type="date" id="f-start">
       </label>
     </div>
+    <label class="chk" id="g-xs" for="f-xs" hidden><input type="checkbox" id="f-xs"> Spesa straordinaria (non conta nel budget settimanale)</label>
     <label class="chk" id="g-repeat" for="f-repeat"><input type="checkbox" id="f-repeat"> Ripeti (ogni mese o ogni settimana)</label>
     <div id="g-until" hidden>
       <label class="f" for="f-until">Fino a (facoltativo)
@@ -723,7 +724,7 @@ function monOf(d){return addDays(d,-((dowOf(d)+6)%7))}
 function isPaga(m){return m.t==='in'&&!!m.rid&&S.rec.some(function(x){return x.id===m.rid&&x.freq==='w'})}
 function wkSpent(w,exId){
   var e=addDays(w,6);
-  return round2(S.movs.reduce(function(t,m){return t+((m.t==='out'&&!m.rid&&m.id!==exId&&m.date>=w&&m.date<=e)?m.amt:0)},0));
+  return round2(S.movs.reduce(function(t,m){return t+((m.t==='out'&&!m.rid&&!m.xs&&m.id!==exId&&m.date>=w&&m.date<=e)?m.amt:0)},0));
 }
 function wkCalc(exId){
   var td=todayS();
@@ -757,7 +758,7 @@ function wkWarnUpdate(){
   box.hidden=true;
   if(sheet.kind!=='mov'||formType!=='out')return;
   var amt=num(val('f-amt'));if(!(amt>0))return;
-  var date=val('f-date');if(!date||el('f-repeat').checked)return;
+  var date=val('f-date');if(!date||el('f-repeat').checked||el('f-xs').checked)return;
   var c=wkCalc(sheet.id||null);if(!c||c.future||c.nopaga)return;
   if(date<c.mon||date>addDays(c.mon,6))return;
   if(amt>c.left+0.001){
@@ -1160,7 +1161,7 @@ function viewMore(){
 }
 function mvRow(m){
   var sign=m.t==='in'?'+':'−';
-  return '<button type="button" class="mv" data-act="edit" data-id="'+m.id+'">'+badge(m.cat)+'<span class="mm"><span class="t">'+esc(catName(m.cat))+(m.rid?' <span class="chip">Fissa</span>':'')+walTag(m)+'</span><span class="n">'+esc(m.note||dayLabel(m.date))+'</span></span>'
+  return '<button type="button" class="mv" data-act="edit" data-id="'+m.id+'">'+badge(m.cat)+'<span class="mm"><span class="t">'+esc(catName(m.cat))+(m.rid?' <span class="chip">Fissa</span>':'')+(m.xs?' <span class="chip">Straordinaria</span>':'')+walTag(m)+'</span><span class="n">'+esc(m.note||dayLabel(m.date))+'</span></span>'
    +'<span class="mr"><span class="a num '+(m.t==='in'?'pos':'neg')+'">'+sign+eur2.format(m.amt)+'</span><span class="e">Modifica</span></span></button>';
 }
 function recRow(r){
@@ -1538,7 +1539,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
-   +'<p class="hint">Versione 15 dicembre 2026 (budget)</p>'
+   +'<p class="hint">Versione 15 dicembre 2026 (straordinarie)</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
@@ -1623,6 +1624,7 @@ function syncSheet(){
   el('g-wd').hidden=!((rec||repOn)&&wk);
   el('g-date').hidden=rec||(repOn&&wk);
   el('g-repeat').hidden=rec||edit;
+  el('g-xs').hidden=rec||formType!=='out'||!!(mv&&mv.rid);
   el('g-until').hidden=!(rec||repOn);
   el('g-rnote').hidden=!(mv&&mv.rid);
   var hasDv=!!(mv&&mv.t==='in'&&mv.dv&&typeof mv.dv==='object');el('g-dv').hidden=!hasDv;
@@ -1647,7 +1649,7 @@ function openSheet(kind,id){
     if(!m)return;
     formType=m.t;formCat=catName(m.cat);formWal=walOf(m);
     el('f-amt').value=String(m.amt).replace('.',',');
-    el('f-date').value=m.date;el('f-note').value=m.note||'';
+    el('f-date').value=m.date;el('f-note').value=m.note||'';el('f-xs').checked=!!m.xs;
   }else if(id&&kind==='rec'){
     var r=S.rec.find(function(x){return x.id===id});
     if(!r)return;
@@ -1704,11 +1706,12 @@ el('mvform').addEventListener('submit',function(e){
   var note=val('f-note').trim();
   if(sheet.id){
     var m=S.movs.find(function(x){return x.id===sheet.id});
-    if(m){m.t=formType;m.amt=amt;m.cat=formCat;m.date=date;m.note=note;m.w=formWal;S.acc.last=formWal}
+    if(m){m.t=formType;m.amt=amt;m.cat=formCat;m.date=date;m.note=note;m.w=formWal;S.acc.last=formWal;if(formType==='out'&&!m.rid&&el('f-xs').checked)m.xs=true;else delete m.xs}
     save();cur=date.slice(0,7);closeSheet();render();toast('Movimento modificato');
     return;
   }
   var mv={id:uid(),t:formType,amt:amt,cat:formCat,date:date,note:note,w:formWal},rep=el('f-repeat').checked;
+  if(formType==='out'&&!rep&&el('f-xs').checked)mv.xs=true;
   if(rep){
     var untilM=val('f-until')||null,fromM=date.slice(0,7);
     if(untilM&&(!validYm(untilM)||untilM<fromM))return fail('Il mese di fine deve essere uguale o dopo il mese del movimento. Scrivilo come AAAA-MM.');
@@ -2018,6 +2021,7 @@ document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!el('dvs
 el('dvsheet').addEventListener('click',function(e){if(e.target===this)closeDv()});
 document.addEventListener('input',function(e){
   var t=e.target;if(t&&(t.id==='f-amt'||t.id==='f-date'))wkWarnUpdate();
+  if(t&&t.id==='f-xs')wkWarnUpdate();
   if(!t||!dv)return;
   if(t.id==='dv-amt'){var n=num(t.value);dv.sp=(isFinite(n)&&n>0)?round2(n):0;dv.parts=dv.sp>0?dvPropose(dv.sp):[];var er=el('dv-err');if(er)er.hidden=true;dvLive()}
 });
