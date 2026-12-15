@@ -515,7 +515,7 @@ function demoMovs(){
 }
 function defaults(){
   return {demo:false,onboarded:false,big:false,lastBackup:null,backupSnooze:null,
-    name:'',divFrom:ymd(new Date()),alloc:[],acc:{since:null,open:{bank:0,cash:0},last:'bank'},xfer:[],movs:[],rec:[],recDone:[],goals:[],budget:{},mode:'full',
+    name:'',fundW:'bank',divFrom:ymd(new Date()),alloc:[],acc:{since:null,open:{bank:0,cash:0},last:'bank'},xfer:[],movs:[],rec:[],recDone:[],goals:[],budget:{},mode:'full',
     show:{full:{wallets:true,week:true,upcoming:true,cats:true,goal:true,limits:true,fund:true,save:true,saved:true,last:true,know:true},simple:{wallets:false,week:false,upcoming:true,cats:false,goal:false,limits:false,fund:false,save:false,saved:false,last:true,know:false}},
     tax:0,save:20,irregular:false,target:6,spendOverride:null,fund:0,
     sim:{initial:0,monthly:200,years:10,tax:26,infl:2,rates:[2,4,6]},quiz:{h:null,r:null,l:null}};
@@ -532,6 +532,9 @@ function normalize(o){
   if(!s.budget||typeof s.budget!=='object'||Array.isArray(s.budget))s.budget={};
   var dsh=defaults().show;s.show={full:Object.assign({},dsh.full,(o&&o.show&&o.show.full)||{}),simple:Object.assign({},dsh.simple,(o&&o.show&&o.show.simple)||{})};
   if(s.mode!=='simple')s.mode='full';
+  s._wInit=!(o&&o.fundW);
+  s.fundW=s.fundW==='cash'?'cash':'bank';
+  s.goals.forEach(function(g){g.w=g.w==='cash'?'cash':'bank'});
   if(typeof s.divFrom!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.divFrom))s.divFrom=ymd(new Date());
   s.rec.forEach(function(r){if(!r.t)r.t='out';if(r.until===undefined)r.until=null});
   return s;
@@ -541,6 +544,13 @@ function load(){
   return defaults();
 }
 var S=load();
+function walDefaults(){
+  if(!S._wInit)return;delete S._wInit;
+  if(!accActive())return;
+  var tot=S.fund+S.goals.reduce(function(t,g){return t+g.saved},0);
+  if(tot>0&&balW('cash')>=tot&&balW('bank')<tot){S.fundW='cash';S.goals.forEach(function(g){g.w='cash'})}
+  save();
+}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function needsOnboarding(){return !S.onboarded&&!S.demo&&S.movs.length===0&&S.rec.length===0}
 
@@ -734,12 +744,16 @@ function potNow(){
 function wkInfo(exId){
   var pot=potNow();if(pot==null)return null;
   var td=todayS(),mon=monOf(td),sun=addDays(mon,6),lim=addDays(td,7);
-  var soon=nextEvents('out').filter(function(e){return e.date<=lim}).reduce(function(t,e){return t+e.r.amt},0);
+  var bank=balW('bank'),cash=balW('cash');
+  if(S.fundW==='cash')cash-=S.fund;else bank-=S.fund;
+  S.goals.forEach(function(g){if(g.w==='cash')cash-=g.saved;else bank-=g.saved});
+  var soon=0;
+  nextEvents('out').filter(function(e){return e.date<=lim}).forEach(function(e){soon+=e.r.amt;if(e.r.w==='cash')cash-=e.r.amt;else bank-=e.r.amt});
   soon=round2(soon);
   var ex=exId?S.movs.find(function(m){return m.id===exId}):null;
   var add=(ex&&ex.t==='out')?ex.amt:0;
   var total=round2(pot+add-soon),spent=wkSpent(mon,exId);
-  return {mon:mon,sun:sun,wallets:round2(balW('bank')+balW('cash')),fund:S.fund,goals:round2(S.goals.reduce(function(t,o){return t+o.saved},0)),soon:soon,total:total,spent:spent};
+  return {mon:mon,sun:sun,wallets:round2(balW('bank')+balW('cash')),fund:S.fund,goals:round2(S.goals.reduce(function(t,o){return t+o.saved},0)),soon:soon,total:total,spent:spent,bank:round2(bank),cash:round2(cash)};
 }
 function wkWarnUpdate(){
   var box=el('f-wkwarn');if(!box)return;
@@ -773,6 +787,8 @@ function wWeek(){
      +(c.goals>0?fm('Obiettivi','− ',c.goals):'')
      +(c.soon>0?fm('Spese fisse nei prossimi 7 giorni','− ',c.soon):'')
      +'<div class="cat-row"><span><b>Da spendere</b></span><span class="num '+(neg?'neg':'')+'"><b>'+(neg?'−':'')+eur2.format(Math.abs(c.total))+'</b></span></div>'
+     +(accActive()?'<div class="cat-row small"><span>Sul conto</span><span class="num'+(c.bank<0?' neg':'')+'">'+(c.bank<0?'−':'')+eur2.format(Math.abs(c.bank))+'</span></div><div class="cat-row small"><span>In contanti</span><span class="num'+(c.cash<0?' neg':'')+'">'+(c.cash<0?'−':'')+eur2.format(Math.abs(c.cash))+'</span></div>':'')
+     +((!neg&&(c.bank<0||c.cash<0))?'<div class="callout info"><b>'+(c.bank<0?'Sul conto':'In contanti')+' sei sotto di '+eur2.format(Math.abs(c.bank<0?c.bank:c.cash))+'</b><span>Hai soldi da spendere ma sono nell\'altro portafoglio: spostali.</span><button type="button" class="btn small" data-act="xferToggle" style="align-self:flex-start">Sposta soldi</button></div>':'')
      +'<div class="bar'+(neg?' out':'')+'" role="img" aria-label="Speso rispetto ai soldi da spendere"><span style="width:'+pc+'%"></span></div>'
      +(neg?'<div class="callout"><b>Stai usando il cuscinetto o gli obiettivi</b><span>I soldi liberi sono finiti: da qui in poi intacchi i soldi messi da parte.</span></div>':'')
      +'<div class="wsum small"><span>Speso questa settimana <b class="num">'+eur2.format(c.spent)+'</b></span><span>Incassato <b class="num pos">'+eur2.format(wi)+'</b></span></div>'+nxt+'</section>';
@@ -1324,6 +1340,7 @@ function planFund(){
   var h='<p class="small muted">Sono i soldi per le emergenze e per i mesi senza entrate. Si tengono fermi e disponibili, per esempio su un conto deposito libero o in BOT, non in investimenti che possono scendere.</p>'
    +'<label class="chk" for="s-irr"><input type="checkbox" id="s-irr" data-set="irregular" '+(S.irregular?'checked':'')+'> Le mie entrate sono irregolari (obiettivo più alto)</label>'
    +'<div class="grid2"><label class="f" for="s-tgt">Obiettivo in mesi<select id="s-tgt" data-set="target">'+[3,6,9,12].map(function(n){return '<option value="'+n+'"'+(S.target===n?' selected':'')+'>'+n+' mesi</option>'}).join('')+'</select></label>'
+   +'<label class="f" for="s-fw">Dove tieni il cuscinetto<select id="s-fw" data-set="fundW"><option value="bank"'+(S.fundW==='bank'?' selected':'')+'>Sul conto</option><option value="cash"'+(S.fundW==='cash'?' selected':'')+'>In contanti</option></select></label>'
    +'<label class="f" for="s-spend">Spese mensili per vivere (€)<input type="text" inputmode="decimal" id="s-spend" data-set="spend" value="'+(S.spendOverride!=null?S.spendOverride:Math.round(spend))+'"></label></div>'
    +'<p class="hint">'+(S.spendOverride!=null?'Cifra inserita da te. Svuota il campo per tornare alla media calcolata.':'Calcolata come media degli ultimi mesi registrati. Puoi scrivere tu una cifra diversa.')+'</p>';
   h+='<div><div class="eyebrow">Hai messo da parte</div><div class="big num">'+eur2.format(S.fund)+'</div></div>';
@@ -1377,7 +1394,8 @@ function planGoals(){
      +'<div class="bar" role="img" aria-label="'+Math.round(p)+' per cento"><span style="width:'+p+'%"></span></div>'
      +'<p class="small"><b class="num">'+eur2.format(g.saved)+'</b> su <span class="num">'+eur2.format(g.target)+'</span>'+(done?' <b class="pos">Obiettivo raggiunto.</b>':'')+'</p>';
     if(!done){h+=late?'<p class="small neg">La scadenza è passata: mancano '+eur2.format(left)+'. Puoi spostarla con Modifica.</p>':'<p class="small muted">Per arrivarci metti da parte circa <b class="num">'+eur2.format(Math.ceil(left/ml))+'</b> al mese per '+ml+(ml===1?' mese':' mesi')+'.</p>'}
-    h+='<div class="inl"><label class="f" for="gadd-'+g.id+'">Importo (€)<input type="text" id="gadd-'+g.id+'" inputmode="decimal" placeholder="es. 50"></label>'
+    h+='<label class="f" for="gw-'+g.id+'">Dove li tieni<select id="gw-'+g.id+'" data-gw="'+g.id+'"><option value="bank"'+(g.w!=='cash'?' selected':'')+'>Sul conto</option><option value="cash"'+(g.w==='cash'?' selected':'')+'>In contanti</option></select></label>'
+     +'<div class="inl"><label class="f" for="gadd-'+g.id+'">Importo (€)<input type="text" id="gadd-'+g.id+'" inputmode="decimal" placeholder="es. 50"></label>'
      +'<button type="button" class="btn small" data-act="goalAdd" data-id="'+g.id+'">Versa</button><button type="button" class="btn ghost small" data-act="goalSub" data-id="'+g.id+'">Preleva</button></div>'
      +'<div style="display:flex;gap:16px"><button type="button" class="link" data-act="goalEdit" data-id="'+g.id+'">Modifica</button><button type="button" class="link" data-act="goalDel" data-id="'+g.id+'">Elimina</button></div></div>';
   });
@@ -1387,6 +1405,7 @@ function planGoals(){
    +'<label class="f" for="g-name">Nome<input type="text" id="g-name" maxlength="40" autocomplete="off" placeholder="es. Vacanza" value="'+(e?esc(e.name):'')+'"></label>'
    +'<div class="grid2"><label class="f" for="g-target">Cifra da raggiungere (€)<input type="text" id="g-target" inputmode="decimal" placeholder="es. 1500" value="'+(e?String(e.target).replace('.',','):'')+'"></label>'
    +'<label class="f" for="g-saved">Già messi da parte (€)<input type="text" id="g-saved" inputmode="decimal" placeholder="0" value="'+(e?String(e.saved).replace('.',','):'')+'"></label></div>'
+   +'<label class="f" for="g-w">Dove li tieni<select id="g-w"><option value="bank"'+((e&&e.w==='cash')?'':' selected')+'>Sul conto</option><option value="cash"'+((e&&e.w==='cash')?' selected':'')+'>In contanti</option></select></label>'
    +'<label class="f" for="g-by">Entro il mese<input type="month" id="g-by" placeholder="AAAA-MM" value="'+(e?e.by:shiftMonth(nowK,6))+'"></label>'
    +'<div class="err" id="g-err" role="alert" hidden></div>'
    +'<button type="button" class="btn" data-act="goalSave">'+(e?'Salva modifiche':'Aggiungi obiettivo')+'</button>'
@@ -1520,7 +1539,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
-   +'<p class="hint">Versione 15 dicembre 2026 (soldi da spendere)</p>'
+   +'<p class="hint">Versione 15 dicembre 2026 (conto e contanti)</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
@@ -1891,8 +1910,8 @@ var ACT={
     if(msg){err.textContent=msg;err.hidden=false;return}
     saved=saved>0?round2(saved):0;
     var g=goalEdit?S.goals.find(function(x){return x.id===goalEdit}):null;
-    if(g){Object.assign(g,{name:name,target:round2(target),saved:saved,by:by})}
-    else S.goals.push({id:uid(),name:name,target:round2(target),saved:saved,by:by});
+    if(g){Object.assign(g,{name:name,target:round2(target),saved:saved,by:by,w:val('g-w')==='cash'?'cash':'bank'})}
+    else S.goals.push({id:uid(),name:name,target:round2(target),saved:saved,by:by,w:val('g-w')==='cash'?'cash':'bank'});
     goalEdit=null;goalNew=false;save();render();toast('Obiettivo salvato');
   },
   goalEdit:function(x){goalEdit=x.getAttribute('data-id');planOpen.goals=true;render();var f=el('g-name');if(f)f.scrollIntoView()},
@@ -1976,12 +1995,15 @@ document.addEventListener('change',function(e){
   if(bk){var n0=num(t.value);if(t.value.trim()===''||!(n0>0))delete S.budget[bk];else S.budget[bk]=round2(n0);save();render();return}
   var f=t.getAttribute&&t.getAttribute('data-filt');
   if(f){filt[f]=t.value;var ml=el('mvList');if(ml)ml.innerHTML=listHtml();return}
+  var gwid=t.getAttribute&&t.getAttribute('data-gw');
+  if(gwid){var gg=S.goals.find(function(o){return o.id===gwid});if(gg){gg.w=t.value==='cash'?'cash':'bank';planOpen.goals=true;save();render()}return}
   var k=t.getAttribute&&t.getAttribute('data-set');if(!k)return;
   if(k==='save'||k==='tax'){var n=num(t.value);if(isFinite(n)&&n>=0&&n<=100)S[k]=n}
   else if(k==='irregular'){S.irregular=t.checked;S.target=t.checked?12:6}
   else if(k==='target'){S.target=Number(t.value)}
   else if(k==='big'){S.big=t.checked;applyBig()}
   else if(k==='name'){S.name=t.value.trim().slice(0,30)}
+  else if(k==='fundW'){S.fundW=t.value==='cash'?'cash':'bank'}
   else if(k==='spend'){var n2=num(t.value);S.spendOverride=(t.value.trim()===''||!isFinite(n2)||n2<0)?null:n2}
   save();render();
 });
@@ -2013,7 +2035,7 @@ document.addEventListener('change',function(e){
 });
 
 applyBig();
-applyRecurring();
+walDefaults();applyRecurring();
 try{migrateAlloc()}catch(e){}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 render();
