@@ -248,6 +248,10 @@ ul.tight{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
 .accg small{display:block;color:var(--muted);font-weight:600;font-size:.8rem}
 .accg b{font-family:var(--font-display);font-size:1.35rem;font-variant-numeric:lining-nums}
 .tag{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--soft);color:var(--accent);margin-left:4px;vertical-align:middle}
+.pv{display:grid;grid-template-columns:1fr 104px 40px;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.pv:first-of-type{border-top:0}.pv small{display:block;color:var(--muted);font-size:.82rem}
+.pv input{width:100%;text-align:right;font-weight:700}.pv .p{text-align:right;color:var(--muted);font-size:.9rem}
+.pill{display:inline-block;background:var(--soft);color:var(--accent);border-radius:99px;padding:3px 10px;font-weight:700;font-size:.88rem}
 .sub{display:flex;flex-direction:column;gap:12px;padding:6px 0}
 .loanline{margin:-4px 0 8px 52px}
 .srow{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
@@ -377,6 +381,8 @@ sp.addEventListener('click',go);setTimeout(go,rm?700:3200)})();</script>
 
 <nav class="tabs" aria-label="Sezioni"><div class="in" id="tabs"></div></nav>
 
+<div class="overlay" id="dvsheet" hidden><div class="sheet" id="dvbody"></div></div>
+
 <div class="overlay" id="sheet" hidden>
   <form class="sheet" id="mvform" novalidate>
     <div class="head"><h2 id="sheet-title">Nuovo movimento</h2><button type="button" class="link" data-act="closeSheet">Chiudi</button></div>
@@ -429,6 +435,7 @@ sp.addEventListener('click',go);setTimeout(go,rm?700:3200)})();</script>
       </label>
       <p class="hint" style="margin-top:6px">Lascia vuoto se non ha una fine. Per un mutuo o un finanziamento scrivi il mese dell'ultima rata.</p>
     </div>
+    <div class="callout info" id="g-dv" hidden><b id="g-dv-t"></b><button type="button" class="link" data-act="dvRedo" style="align-self:flex-start">Rifai la divisione</button></div>
     <div class="callout info" id="g-rnote" hidden>Questo movimento viene da una spesa fissa. Qui cambi solo questo mese. Per cambiare gli altri mesi usa Piano, poi Spese fisse.</div>
     <div class="err" id="f-err" role="alert" hidden></div>
     <button type="submit" class="btn" id="f-submit">Salva movimento</button>
@@ -505,7 +512,7 @@ function demoMovs(){
 }
 function defaults(){
   return {demo:false,onboarded:false,big:false,lastBackup:null,backupSnooze:null,
-    name:'',alloc:[],acc:{since:null,open:{bank:0,cash:0},last:'bank'},xfer:[],movs:[],rec:[],recDone:[],goals:[],budget:{},mode:'full',
+    name:'',divFrom:ymd(new Date()),alloc:[],acc:{since:null,open:{bank:0,cash:0},last:'bank'},xfer:[],movs:[],rec:[],recDone:[],goals:[],budget:{},mode:'full',
     show:{full:{wallets:true,week:true,upcoming:true,cats:true,goal:true,limits:true,fund:true,save:true,saved:true,last:true,know:true},simple:{wallets:false,week:false,upcoming:true,cats:false,goal:false,limits:false,fund:false,save:false,saved:false,last:true,know:false}},
     tax:0,save:20,irregular:false,target:6,spendOverride:null,fund:0,
     sim:{initial:0,monthly:200,years:10,tax:26,infl:2,rates:[2,4,6]},quiz:{h:null,r:null,l:null}};
@@ -522,6 +529,7 @@ function normalize(o){
   if(!s.budget||typeof s.budget!=='object'||Array.isArray(s.budget))s.budget={};
   var dsh=defaults().show;s.show={full:Object.assign({},dsh.full,(o&&o.show&&o.show.full)||{}),simple:Object.assign({},dsh.simple,(o&&o.show&&o.show.simple)||{})};
   if(s.mode!=='simple')s.mode='full';
+  if(typeof s.divFrom!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(s.divFrom))s.divFrom=ymd(new Date());
   s.rec.forEach(function(r){if(!r.t)r.t='out';if(r.until===undefined)r.until=null});
   return s;
 }
@@ -752,8 +760,8 @@ function wFund(){
    +'<button type="button" class="link" data-act="gofund" style="align-self:flex-start">Gestisci il cuscinetto</button></section>';
 }
 function wSave(inc){
-  var setAside=inc*(S.tax+S.save)/100;
-  return '<section class="blk"><div class="eyebrow">Da mettere da parte questo mese</div>'+(inc>0?'<div class="big num">'+eur2.format(setAside)+'</div><p class="small muted">Su '+eur2.format(inc)+' di entrate: '+fmtPct(S.save)+' risparmio'+(S.tax>0?' e '+fmtPct(S.tax)+' tasse':'')+'. Puoi cambiare le percentuali nella sezione Piano.</p>':'<p class="muted">Appena registri un\'entrata, ti mostro quanto accantonare.</p>')+'</section>';
+  var d=dvMonth(cur);
+  return '<section class="blk"><div class="eyebrow">Messo da parte questo mese</div>'+(inc>0?'<div class="big num">'+eur2.format(d.sp)+'</div><p class="small muted">Su '+eur2.format(inc)+' di entrate: '+fmtPct(round2(d.sp/inc*100))+'.'+(S.tax>0?' Tasse e contributi da accantonare: '+eur2.format(inc*S.tax/100)+'.':'')+(d.pend?' Hai '+d.pend+(d.pend===1?' entrata':' entrate')+' ancora da dividere.':'')+'</p>':'<p class="muted">Appena registri un\'entrata, scegli quanto metterne da parte.</p>')+'</section>';
 }
 function wLast(ms){
   var last=ms.slice().sort(function(a,b){return b.date.localeCompare(a.date)}).slice(0,S.mode==='simple'?3:5);
@@ -786,6 +794,13 @@ function viewHome(){
    +'<div class="hr"><span>Entrate '+eur2.format(inc)+'</span><span>Spese '+eur2.format(out)+'</span></div>'+(msg?'<div class="hm">'+esc(msg)+'</div>':'')+'</section>';
   h+='<div class="qbtns"><button type="button" class="qb o" data-act="addout">− Spesa</button><button type="button" class="qb i" data-act="addin">+ Entrata</button></div>';
   var W={wallets:wWallets,saved:wSaved,week:wWeek,upcoming:wUpcoming,cats:function(){return wCats(ms,out)},goal:wGoal,limits:function(){return wLimits(sp)},fund:wFund,save:function(){return wSave(inc)},last:function(){return wLast(ms)},know:wKnow};
+  var pend=dvPending();
+  if(pend.length){
+    h+=pend.slice(0,3).map(function(m){
+      var d=new Date(m.date+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'});
+      return '<div class="callout info"><b>Da dividere: <span class="num">'+eur2.format(m.amt)+'</span></b><span>'+esc(m.note||catName(m.cat))+', '+esc(d)+'. Scegli quanto metterne da parte.</span><button type="button" class="btn small" data-act="dvOpen" data-id="'+m.id+'" style="align-self:flex-start">Dividi ora</button></div>'}).join('');
+    if(pend.length>3)h+='<p class="hint">E altre '+(pend.length-3)+' entrate da dividere.</p>';
+  }
   WIDGETS.forEach(function(w){if(shown(w[0]))h+=W[w[0]]()});
   h+=settingsBlock();
   return h;
@@ -857,6 +872,112 @@ function revertAlloc(a){
   var g=S.goals.find(function(o){return o.id===a.gid});if(!g)return '';
   if(g.saved<a.amt-0.001)return 'Nell\'obiettivo ci sono solo '+eur2.format(g.saved)+': non posso togliere '+eur2.format(a.amt)+'.';
   g.saved=round2(g.saved-a.amt);return '';
+}
+
+/* ---------- Divisione a ogni entrata ---------- */
+var dv=null;
+function dvPending(){
+  var today=ymd(new Date());
+  return S.movs.filter(function(m){return m.t==='in'&&!m.dv&&m.date>=S.divFrom&&m.date<=today}).sort(function(a,b){return b.date.localeCompare(a.date)});
+}
+function dvMonth(k){
+  var incs=S.movs.filter(function(m){return m.t==='in'&&m.date.slice(0,7)===k}),sp=0;
+  incs.forEach(function(m){if(m.dv&&typeof m.dv==='object')sp+=m.dv.amt||0});
+  return {inc:incs.reduce(function(t,m){return t+m.amt},0),sp:round2(sp),pend:incs.filter(function(m){return !m.dv&&m.date>=S.divFrom&&m.date<=ymd(new Date())}).length};
+}
+function dvFundMonth(k){
+  return round2(S.alloc.filter(function(a){return a.inc&&a.kind==='fund'&&a.month===k}).reduce(function(t,a){return t+a.amt},0));
+}
+function dvPropose(sp){
+  var parts=[],spend=avgSpend(),fneed=spend>0?Math.max(0,spend*S.target-S.fund):Infinity;
+  var fa=round2(Math.min(sp*0.4,fneed));
+  if(fa>0)parts.push({k:'fund',name:'Cuscinetto per imprevisti',sub:spend>0?'mancano '+eur2.format(fneed)+' al traguardo':'',amt:fa});
+  var rest=round2(sp-fa),nowK=ym(new Date());
+  var gs=S.goals.filter(function(g){return g.saved<g.target}).map(function(g){
+    var left=g.target-g.saved,ml=Math.max(1,monthsDiff(nowK,g.by)+1);return {g:g,left:left,mo:Math.ceil(left/ml),ml:ml}});
+  var W=gs.reduce(function(t,o){return t+o.mo},0);
+  if(gs.length&&rest>0&&W>0){
+    var pool=Math.min(rest,W);
+    gs.forEach(function(o){var a=round2(Math.min(o.left,pool*o.mo/W));
+      if(a>0)parts.push({k:'g:'+o.g.id,name:'Obiettivo: '+o.g.name,sub:'entro '+monthLabel(o.g.by),amt:a})});
+  }
+  var used=parts.reduce(function(t,p){return t+p.amt},0),free=round2(sp-used);
+  if(free<0){parts[0].amt=round2(parts[0].amt+free);free=0}
+  parts.push({k:'free',name:'Libero',sub:'resta nei risparmi dei mesi scorsi',amt:free});
+  return parts;
+}
+function dvFixed(){
+  var t=0;S.rec.forEach(function(r){if(r.t==='in')return;t+=r.freq==='w'?r.amt*52/12:r.amt});return round2(t);
+}
+function dvExpectedIn(){
+  var t=0;S.rec.forEach(function(r){if(r.t!=='in')return;t+=r.freq==='w'?r.amt*52/12:r.amt});return round2(t);
+}
+function openDv(id){
+  var m=S.movs.find(function(x){return x.id===id});if(!m||m.t!=='in')return;
+  dv={id:id,sp:0,parts:[]};
+  el('dvsheet').hidden=false;dvRender();
+  setTimeout(function(){var f=el('dv-amt');if(f)f.focus()},50);
+}
+function closeDv(){el('dvsheet').hidden=true;dv=null;animNow=false;render()}
+function dvRender(){
+  var m=S.movs.find(function(x){return x.id===dv.id});if(!m)return closeDv();
+  var d=new Date(m.date+'T12:00:00').toLocaleDateString('it-IT',{day:'numeric',month:'long'});
+  el('dvbody').innerHTML='<div class="head"><h2>Metti da parte</h2><button type="button" class="link" data-act="dvClose">Chiudi</button></div>'
+   +'<div class="kv"><div class="k">'+esc(m.note||catName(m.cat))+' · '+esc(d)+'</div><div class="v num pos">+'+eur2.format(m.amt)+'</div></div>'
+   +'<label class="f" for="dv-amt">Quanto ne metti da parte? (€)<input type="text" inputmode="decimal" id="dv-amt" autocomplete="off" placeholder="es. 1200"></label>'
+   +'<div id="dv-live"></div><div class="err" id="dv-err" role="alert" hidden></div>'
+   +'<button type="button" class="btn" data-act="dvOk">Conferma</button>'
+   +'<div style="display:flex;gap:18px;flex-wrap:wrap"><button type="button" class="link" data-act="dvClose">Decido dopo</button><button type="button" class="link" data-act="dvZero">Non metto da parte niente</button></div>';
+  dvLive();
+}
+function dvLive(){
+  var m=S.movs.find(function(x){return x.id===dv.id});if(!m)return;
+  var box=el('dv-live');if(!box)return;
+  var sp=dv.sp;
+  if(!(sp>0)){box.innerHTML='<p class="small muted">Scrivi quanto vuoi mettere da parte di questa entrata. Ti propongo io come dividerlo tra cuscinetto e obiettivi.</p>';return}
+  if(sp>m.amt+0.001){box.innerHTML='<p class="small neg">Hai scritto più di quanto hai incassato ('+eur2.format(m.amt)+').</p>';return}
+  var h='<p><span class="pill">'+fmtPct(round2(sp/m.amt*100))+' di questa entrata</span></p>';
+  h+=dv.parts.map(function(p,i){
+    return '<div class="pv"><span>'+esc(p.name)+(p.sub?'<small>'+esc(p.sub)+'</small>':'')+'</span><input type="text" inputmode="decimal" data-dvp="'+i+'" aria-label="'+esc(p.name)+' in euro" value="'+String(p.amt).replace('.',',')+'"><span class="p">'+fmtPct(Math.round(p.amt/sp*100))+'</span></div>'}).join('');
+  var tot=round2(dv.parts.reduce(function(t,p){return t+p.amt},0));
+  h+='<p class="small muted">Totale diviso: '+eur2.format(tot)+' su '+eur2.format(sp)+'. Cambia una cifra e le altre si adattano.</p>';
+  var k=m.date.slice(0,7),mi=S.movs.filter(function(x){return x.t==='in'&&x.date.slice(0,7)===k}),monthInc=mi.reduce(function(t,x){return t+x.amt},0);
+  var otherSp=mi.reduce(function(t,x){return t+((x.id!==m.id&&x.dv&&x.dv.amt)||0)},0);
+  var expected=Math.max(monthInc,dvExpectedIn()),fixed=dvFixed(),leftM=round2(expected-otherSp-sp);
+  h+='<p class="small">Di questa entrata ti restano <b class="num">'+eur2.format(m.amt-sp)+'</b> per vivere.</p>';
+  if(fixed>0)h+='<p class="small '+(leftM<fixed?'neg':'muted')+'">'+(leftM<fixed?'Attenzione: a fine mese ti resterebbero circa '+eur2.format(Math.max(0,leftM))+' per vivere, meno delle tue spese fisse ('+eur2.format(fixed)+' al mese). Puoi confermare lo stesso.':'A fine mese ti resterebbero circa '+eur2.format(leftM)+' per vivere. Le tue spese fisse sono '+eur2.format(fixed)+' al mese.')+'</p>';
+  box.innerHTML=h;
+}
+function dvEdit(i,x){
+  var sp=dv.sp,ps=dv.parts;
+  x=round2(Math.max(0,Math.min(sp,x)));
+  var fi=-1;ps.forEach(function(p,j){if(p.k==='free')fi=j});
+  var diff=round2(x-ps[i].amt);ps[i].amt=x;
+  if(i===fi){ // ho cambiato Libero: la differenza si toglie/aggiunge alle altre in proporzione
+    var oth=ps.filter(function(p,j){return j!==i}),os=oth.reduce(function(t,p){return t+p.amt},0),rem=round2(sp-x);
+    oth.forEach(function(p){p.amt=os>0?round2(rem*p.amt/os):0});
+    var sm=ps.reduce(function(t,p){return t+p.amt},0),d2=round2(sp-sm);
+    if(oth.length)oth[0].amt=round2(oth[0].amt+d2);else ps[i].amt=sp;
+    return;
+  }
+  if(fi<0){var o2=ps.filter(function(p,j){return j!==i});if(o2.length){var l=o2[o2.length-1];l.amt=round2(l.amt-diff)}return}
+  var f=ps[fi];f.amt=round2(f.amt-diff);
+  if(f.amt<0){ // Libero non basta: il resto si toglie dalle altre voci in proporzione
+    var deficit=-f.amt;f.amt=0;
+    var oth2=ps.filter(function(p,j){return j!==i&&j!==fi}),os2=oth2.reduce(function(t,p){return t+p.amt},0);
+    if(os2>0){oth2.forEach(function(p){p.amt=round2(Math.max(0,p.amt-deficit*p.amt/os2))});
+      var sm2=ps.reduce(function(t,p){return t+p.amt},0),d3=round2(sp-sm2);ps[i].amt=round2(ps[i].amt+d3)}
+    else{ps[i].amt=round2(ps[i].amt-deficit)}
+  }
+}
+function dvRevert(m){
+  var ids=(m.dv&&m.dv.ids)||[],list=ids.map(function(id){return S.alloc.find(function(a){return a.id===id})}).filter(Boolean);
+  var need={};list.forEach(function(a){if(a.kind==='fund')need.fund=(need.fund||0)+a.amt;else if(a.kind==='goal')need['g:'+a.gid]=(need['g:'+a.gid]||0)+a.amt});
+  if((need.fund||0)>S.fund+0.001)return {err:'Nel cuscinetto ci sono solo '+eur2.format(S.fund)+': non posso togliere '+eur2.format(need.fund)+'.'};
+  for(var key in need){if(key==='fund')continue;var g=S.goals.find(function(o){return 'g:'+o.id===key});if(g&&g.saved<need[key]-0.001)return {err:'Nell\'obiettivo '+g.name+' ci sono solo '+eur2.format(g.saved)+': non posso togliere '+eur2.format(need[key])+'.'}}
+  list.forEach(function(a){revertAlloc(a)});
+  S.alloc=S.alloc.filter(function(a){return ids.indexOf(a.id)<0});
+  return {removed:list};
 }
 function savRow(o,editable){
   var h='<div class="mo"><div class="t"><b style="text-transform:capitalize">'+esc(monthLabel(o.k))+'</b><b class="num '+(o.free<0?'neg':'pos')+'">'+(o.free<0?'−':'+')+eur2.format(Math.abs(o.free))+'</b></div>';
@@ -1107,7 +1228,7 @@ function planSave(){
    +accRow('saved','Risparmi dei mesi scorsi',d.rows.length?'Non ancora assegnati':'Quando finisce un mese vedrai quanto ti resta',d.rows.length?eur2.format(d.pool):'',planSaved(),!!savEditId)
    +accRow('fund','Cuscinetto per imprevisti',spend>0?'Coperti '+cov.toLocaleString('it-IT',{maximumFractionDigits:1})+' mesi su '+S.target:'Imposta le spese mensili',eur2.format(S.fund),planFund(),false)
    +accRow('goals','Obiettivi',S.goals.length?(open+(open===1?' obiettivo attivo':' obiettivi attivi')):'Nessuno ancora',S.goals.length?eur2.format(gsum):'',planGoals(),!!goalEdit)
-   +accRow('split','Come dividere le entrate',fmtPct(S.save)+' risparmio · '+fmtPct(S.tax)+' tasse','',planSplit(),false)
+   +accRow('split','Come dividere le entrate',(function(){var d=dvMonth(cur);return d.inc>0?'Questo mese: '+eur2.format(d.sp)+' da parte ('+fmtPct(round2(d.sp/d.inc*100))+')':'Scegli a ogni entrata quanto metterne da parte'})(),'',planSplit(),false)
    +'</section>';
 }
 function viewPlan(){
@@ -1121,27 +1242,30 @@ function viewPlan(){
   return h+planSave();
 }
 function planSplit(){
-  var ms=inMonth(cur),inc=sumT(ms,'in'),out=sumT(ms,'out');
-  var tax=inc*S.tax/100,sav=inc*S.save/100,free=inc-tax-sav;
-  var spend=avgSpend(),covered=spend>0?S.fund/spend:0,goal=spend*S.target,missing=Math.max(0,goal-S.fund);
-  var pct=goal>0?Math.min(100,S.fund/goal*100):0;
-  var h='<p class="small muted">Con entrate che cambiano, conviene ragionare in percentuali: a ogni incasso metti da parte una quota, poi vivi con il resto.</p>'
-   +'<div class="grid2"><label class="f" for="s-save">Risparmio (%)<input type="text" inputmode="decimal" id="s-save" data-set="save" value="'+S.save+'"></label>'
-   +'<label class="f" for="s-tax">Tasse e contributi (%)<input type="text" inputmode="decimal" id="s-tax" data-set="tax" value="'+S.tax+'"></label></div>'
-   +'<p class="hint">Se lavori in proprio, tieni da parte subito la quota per imposte e contributi, su un conto separato. Chiedi al tuo commercialista la percentuale giusta.</p>';
+  var ms=inMonth(cur),inc=sumT(ms,'in'),out=sumT(ms,'out'),d=dvMonth(cur);
+  var tax=inc*S.tax/100,free=inc-tax-d.sp;
+  var h='<p class="small muted">A ogni entrata scegli tu quanto metterne da parte, in euro: l\'app lo divide tra cuscinetto e obiettivi. Qui vedi il riepilogo del mese.</p>';
   if(inc>0){
     h+='<div class="eyebrow">Entrate di '+esc(monthLabel(cur))+': '+eur2.format(inc)+'</div>'
-     +'<div class="cat-row"><span>Risparmio</span><span class="num">'+eur2.format(sav)+'</span></div>'
-     +(S.tax>0?'<div class="cat-row"><span>Tasse e contributi</span><span class="num">'+eur2.format(tax)+'</span></div>':'')
-     +'<div class="cat-row"><span><b>Disponibile per vivere</b></span><span class="num"><b>'+eur2.format(free)+'</b></span></div>'
+     +'<div class="cat-row"><span>Messe da parte</span><span class="num">'+eur2.format(d.sp)+'</span></div>'
+     +'<div class="cat-row"><span>Percentuale sulle entrate</span><span class="num">'+fmtPct(round2(d.sp/inc*100))+'</span></div>';
+    var al=S.alloc.filter(function(a){return a.inc&&a.month===cur&&!a.prior});
+    var by={};al.forEach(function(a){var l=allocLabel(a);by[l]=round2((by[l]||0)+a.amt)});
+    var used=0;Object.keys(by).forEach(function(l){used+=by[l];h+='<div class="cat-row small muted"><span>'+esc(l)+'</span><span class="num">'+eur2.format(by[l])+'</span></div>'});
+    if(d.sp-used>0.009)h+='<div class="cat-row small muted"><span>Libero</span><span class="num">'+eur2.format(d.sp-used)+'</span></div>';
+    if(S.tax>0)h+='<div class="cat-row"><span>Tasse e contributi</span><span class="num">'+eur2.format(tax)+'</span></div>';
+    h+='<div class="cat-row"><span><b>Disponibile per vivere</b></span><span class="num"><b>'+eur2.format(free)+'</b></span></div>'
      +'<div class="bar out" role="img" aria-label="Spese rispetto al disponibile"><span style="width:'+Math.min(100,free>0?out/free*100:100)+'%"></span></div>'
-     +'<p class="small '+(out>free?'neg':'muted')+'">Hai già speso '+eur2.format(out)+' su '+eur2.format(Math.max(0,free))+' disponibili.'+(out>free?' Stai spendendo più della quota prevista.':'')+'</p>';
-  }else{h+='<p class="muted">Registra un\'entrata in questo mese e qui vedrai la divisione in euro.</p>'}
+     +'<p class="small '+(out>free?'neg':'muted')+'">Hai già speso '+eur2.format(out)+' su '+eur2.format(Math.max(0,free))+' disponibili.'+(out>free?' Stai spendendo più di quanto ti resta.':'')+'</p>';
+    if(d.pend)h+='<div class="callout info"><b>'+d.pend+(d.pend===1?' entrata da dividere':' entrate da dividere')+'</b><span>Le trovi in Home, con il pulsante "Dividi ora".</span></div>';
+  }else{h+='<p class="muted">Registra un\'entrata in questo mese e qui vedrai quanto ne hai messo da parte.</p>'}
+  h+='<label class="f" for="s-tax">Tasse e contributi (%), solo se lavori in proprio<input type="text" inputmode="decimal" id="s-tax" data-set="tax" value="'+S.tax+'"></label>'
+   +'<p class="hint">Se lavori in proprio, tieni da parte subito la quota per imposte e contributi, su un conto separato. Chiedi al tuo commercialista la percentuale giusta.</p>';
   return h;
 }
 function planFund(){
   var ms=inMonth(cur),inc=sumT(ms,'in'),out=sumT(ms,'out');
-  var tax=inc*S.tax/100,sav=inc*S.save/100,free=inc-tax-sav;
+  var sav=dvFundMonth(cur);
   var spend=avgSpend(),covered=spend>0?S.fund/spend:0,goal=spend*S.target,missing=Math.max(0,goal-S.fund);
   var pct=goal>0?Math.min(100,S.fund/goal*100):0;
   var h='<p class="small muted">Sono i soldi per le emergenze e per i mesi senza entrate. Si tengono fermi e disponibili, per esempio su un conto deposito libero o in BOT, non in investimenti che possono scendere.</p>'
@@ -1154,7 +1278,7 @@ function planFund(){
     h+='<div class="bar" role="img" aria-label="'+Math.round(pct)+' per cento dell\'obiettivo"><span style="width:'+pct+'%"></span></div>'
      +'<p class="small">'+covered.toLocaleString('it-IT',{maximumFractionDigits:1})+' mesi coperti su '+S.target+'. Obiettivo: '+eur2.format(goal)+'.'
      +(missing>0?' Mancano '+eur2.format(missing)+'.':' <b class="pos">Obiettivo raggiunto.</b>')+'</p>';
-    if(missing>0&&sav>0){h+='<p class="small muted">Mettendo da parte '+eur2.format(sav)+' al mese (come questo mese) ci arrivi in circa '+Math.ceil(missing/sav)+' mesi.</p>'}
+    if(missing>0&&sav>0){h+='<p class="small muted">Questo mese hai messo '+eur2.format(sav)+' nel cuscinetto: a questo ritmo ci arrivi in circa '+Math.ceil(missing/sav)+' mesi.</p>'}
   }else{h+='<p class="small muted">Inserisci le spese mensili per calcolare l\'obiettivo.</p>'}
   h+='<div class="grid2"><label class="f" for="s-fadd">Importo (€)<input type="text" inputmode="decimal" id="s-fadd" placeholder="es. 100"></label>'
    +'<div style="display:flex;gap:8px;align-items:flex-end"><button type="button" class="btn" data-act="fundAdd" style="flex:1">Versa</button><button type="button" class="btn ghost" data-act="fundSub" style="flex:1">Preleva</button></div></div>'
@@ -1343,7 +1467,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
-   +'<p class="hint">Versione 15 dicembre 2026</p>'
+   +'<p class="hint">Versione 15 dicembre 2026 (sera)</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
@@ -1429,6 +1553,8 @@ function syncSheet(){
   el('g-repeat').hidden=rec||edit;
   el('g-until').hidden=!(rec||repOn);
   el('g-rnote').hidden=!(mv&&mv.rid);
+  var hasDv=!!(mv&&mv.t==='in'&&mv.dv&&typeof mv.dv==='object');el('g-dv').hidden=!hasDv;
+  if(hasDv)el('g-dv-t').textContent=mv.dv.amt>0?'Messo da parte: '+eur2.format(mv.dv.amt):'Su questa entrata non hai messo da parte niente';
   el('f-del').hidden=!edit;
   el('f-del').textContent=rec?'Elimina questa voce fissa':'Elimina movimento';
   el('f-submit').textContent=rec?'Salva voce fissa':(edit?'Salva modifiche':'Salva movimento');
@@ -1520,6 +1646,7 @@ el('mvform').addEventListener('submit',function(e){
   S.acc.last=formWal;S.movs.push(mv);
   var extra=applyRecurring();
   save();cur=date.slice(0,7);closeSheet();render();
+  if(formType==='in'&&date>=S.divFrom&&date<=ymd(new Date()))openDv(mv.id);
   toast(rep?'Salvato. Si ripeterà ogni '+(val('f-freq')==='w'?'settimana':'mese')+(extra?' (registrati anche '+extra+' mesi già passati)':''):(formType==='in'?'Entrata salvata':'Spesa salvata'));
 });
 
@@ -1628,6 +1755,33 @@ var ACT={
   closeSheet:function(){closeSheet()},
   setcat:function(x,v){formCat=v;renderCats()},
   settype:function(x,v){setType(v);syncSheet()},
+  dvOpen:function(x){openDv(x.getAttribute('data-id'))},
+  dvClose:function(){closeDv()},
+  dvZero:function(){
+    var m=S.movs.find(function(o){return o.id===dv.id});if(!m)return;
+    m.dv={amt:0,ids:[]};save();closeDv();toast('Ok, su questa entrata non metti da parte niente');
+  },
+  dvOk:function(){
+    var m=S.movs.find(function(o){return o.id===dv.id}),err=el('dv-err');if(!m)return;
+    function bad(t){err.textContent=t;err.hidden=false}
+    var sp=dv.sp;
+    if(!(sp>0))return bad('Scrivi quanto vuoi mettere da parte, oppure scegli "Non metto da parte niente".');
+    if(sp>m.amt+0.001)return bad('Non puoi mettere da parte più di quanto hai incassato ('+eur2.format(m.amt)+').');
+    var tot=round2(dv.parts.reduce(function(t,p){return t+p.amt},0));
+    if(Math.abs(tot-sp)>0.009)return bad('La divisione non torna: '+eur2.format(tot)+' su '+eur2.format(sp)+'.');
+    var ids=[],today=ymd(new Date());
+    dv.parts.forEach(function(p){
+      if(p.k==='free'||!(p.amt>0))return;
+      var a={id:uid(),date:today,amt:p.amt,kind:p.k==='fund'?'fund':'goal',gid:p.k==='fund'?null:p.k.slice(2),month:m.date.slice(0,7),inc:m.id};
+      applyAlloc(a);S.alloc.push(a);ids.push(a.id);
+    });
+    m.dv={amt:sp,ids:ids};save();closeDv();toast('Messi da parte '+eur2.format(sp));
+  },
+  dvRedo:function(){
+    var id=sheet.id,m=S.movs.find(function(o){return o.id===id}),e=el('f-err');if(!m)return;
+    var rv=dvRevert(m);if(rv.err){e.textContent=rv.err;e.hidden=false;return}
+    delete m.dv;save();closeSheet();render();openDv(id);
+  },
   sheetDel:function(){
     if(!sheet.id)return;
     if(sheet.kind==='rec'){
@@ -1635,7 +1789,11 @@ var ACT={
       if(ri>-1){var rr=S.rec.splice(ri,1)[0];save();closeSheet();render();toast('Voce fissa eliminata. I mesi già registrati restano.',function(){S.rec.push(rr);save();render()})}
     }else{
       var i=S.movs.findIndex(function(m){return m.id===sheet.id});
-      if(i>-1){var m=S.movs.splice(i,1)[0];save();closeSheet();render();toast('Movimento eliminato',function(){S.movs.push(m);save();render()})}
+      if(i>-1){
+        var m0=S.movs[i],rv=null;
+        if(m0.dv&&m0.dv.ids&&m0.dv.ids.length){rv=dvRevert(m0);if(rv.err){var e0=el('f-err');e0.textContent='Prima usa "Rifai la divisione" o libera i soldi: '+rv.err;e0.hidden=false;return}}
+        var m=S.movs.splice(i,1)[0];save();closeSheet();render();
+        toast('Movimento eliminato',function(){S.movs.push(m);if(rv&&rv.removed)rv.removed.forEach(function(a){applyAlloc(a);S.alloc.push(a)});save();render()})}
     }
   },
   clearDemo:function(){S.demo=false;S.movs=[];S.rec=[];S.recDone=[];S.fund=0;S.onboarded=false;save();render()},
@@ -1782,7 +1940,17 @@ document.addEventListener('input',function(e){
   }
 });
 document.addEventListener('toggle',function(e){var t=e.target;if(!t)return;if(t.id==='set')setOpen=t.open;var ac=t.getAttribute&&t.getAttribute('data-acc');if(ac)planOpen[ac]=t.open},true);
-document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!el('sheet').hidden)closeSheet()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(!el('dvsheet').hidden)closeDv();else if(!el('sheet').hidden)closeSheet()}});
+el('dvsheet').addEventListener('click',function(e){if(e.target===this)closeDv()});
+document.addEventListener('input',function(e){
+  var t=e.target;if(!t||!dv)return;
+  if(t.id==='dv-amt'){var n=num(t.value);dv.sp=(isFinite(n)&&n>0)?round2(n):0;dv.parts=dv.sp>0?dvPropose(dv.sp):[];var er=el('dv-err');if(er)er.hidden=true;dvLive()}
+});
+document.addEventListener('change',function(e){
+  var t=e.target;if(!t||!dv||!t.getAttribute)return;
+  var i=t.getAttribute('data-dvp');if(i==null)return;
+  var n=num(t.value);dvEdit(Number(i),isFinite(n)?n:0);dvLive();
+});
 
 applyBig();
 applyRecurring();
