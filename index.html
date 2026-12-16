@@ -1117,7 +1117,22 @@ function flowW(w,from){
   return round2(v);
 }
 function balW(w){return round2(S.acc.open[w]+flowW(w,S.acc.since))}
-var walEditing=false,xferOpen=false,xDir='bank';
+var walEditing=false,xferOpen=false,xDir='bank',xHold={},xHoldAuto=true;
+function xItems(){
+  var it=[];
+  if(S.fund>0&&S.fundW===xDir)it.push({k:'fund',name:'il cuscinetto',amt:S.fund});
+  S.goals.forEach(function(g){if(g.saved>0&&g.w===xDir)it.push({k:'g:'+g.id,name:'l\'obiettivo '+g.name,amt:g.saved})});
+  return it;
+}
+function xHoldCalc(){
+  var amt=num(val('x-amt')),rem=isFinite(amt)&&amt>0?amt:0;
+  xItems().forEach(function(o){if(rem+0.001>=o.amt){xHold[o.k]=true;rem-=o.amt}else xHold[o.k]=false});
+}
+function xHoldHtml(){
+  var it=xItems();if(!it.length)return '';
+  return '<p class="small muted">Con questi soldi sposti anche:</p>'+it.map(function(o){
+    return '<label class="chk" for="xh-'+o.k+'"><input type="checkbox" id="xh-'+o.k+'" data-xh="'+o.k+'"'+(xHold[o.k]?' checked':'')+'> '+esc(o.name)+' ('+eur2.format(o.amt)+')</label>'}).join('');
+}
 function xPrevText(){
   var amt=num(val('x-amt'));if(!(amt>0))amt=0;
   var to=xDir==='bank'?'cash':'bank',b=balW('bank'),c=balW('cash');
@@ -1140,6 +1155,7 @@ function wWallets(){
   if(xferOpen){
     h+='<div class="pills"><button type="button" data-act="xdir" data-v="bank" aria-pressed="'+(xDir==='bank')+'">Prelievo (conto → contanti)</button><button type="button" data-act="xdir" data-v="cash" aria-pressed="'+(xDir==='cash')+'">Versamento (contanti → conto)</button></div>'
      +'<div class="amtbox"><input type="text" id="x-amt" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Importo da spostare"><span>€</span></div>'
+     +'<div id="x-hold">'+xHoldHtml()+'</div>'
      +'<p class="small muted" id="x-prev">'+esc(xPrevText())+'</p><button type="button" class="btn" data-act="xferDo">Sposta</button><div class="err" id="x-err" role="alert" hidden></div>'
      +'<p class="hint">Non conta come spesa né come entrata.</p>';
   }
@@ -1539,7 +1555,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
-   +'<p class="hint">Versione 15 dicembre 2026 (conto e contanti)</p>'
+   +'<p class="hint">Versione 16 dicembre 2026</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
@@ -1764,16 +1780,21 @@ var ACT={
   },
   walEdit:function(){walEditing=true;animNow=false;render()},
   walCancel:function(){walEditing=false;animNow=false;render()},
-  xferToggle:function(){xferOpen=!xferOpen;animNow=false;render();var f=el('x-amt');if(f)f.focus()},
-  xdir:function(x,v){xDir=v;animNow=false;var a=val('x-amt');render();var f=el('x-amt');if(f){f.value=a;f.focus()}},
+  xferToggle:function(){xHold={};xHoldAuto=true;xferOpen=!xferOpen;animNow=false;render();var f=el('x-amt');if(f)f.focus()},
+  xdir:function(x,v){xDir=v;xHold={};xHoldAuto=true;animNow=false;var a=val('x-amt');render();var f=el('x-amt');if(f){f.value=a;f.focus()}},
   xferDo:function(){
     var amt=num(val('x-amt')),err=el('x-err');
     function fail(m){err.textContent=m;err.hidden=false}
     if(!(amt>0))return fail('Scrivi un importo maggiore di zero.');
     amt=round2(amt);
     if(amt>balW(xDir)+0.001)return fail('Su '+WL[xDir]+' risultano solo '+eur2.format(balW(xDir))+'. Se non torna, usa "Correggi i saldi".');
+    var ticked=xItems().filter(function(o){return xHold[o.k]}),tsum=round2(ticked.reduce(function(t,o){return t+o.amt},0));
+    if(tsum>amt+0.001)return fail('Hai spuntato '+eur2.format(tsum)+' di soldi messi da parte, ma ne sposti '+eur2.format(amt)+'.');
+    var dest=xDir==='bank'?'cash':'bank';
+    ticked.forEach(function(o){if(o.k==='fund')S.fundW=dest;else{var g=S.goals.find(function(x){return 'g:'+x.id===o.k});if(g)g.w=dest}});
     S.xfer.push({id:uid(),date:todayS(),amt:amt,from:xDir});
-    xferOpen=false;save();animNow=false;render();toast('Spostati '+eur2.format(amt));
+    xHold={};xHoldAuto=true;
+    xferOpen=false;save();animNow=false;render();toast('Spostati '+eur2.format(amt)+(ticked.length?' (con '+ticked.map(function(o){return o.name}).join(' e ')+')':''));
   },
   xferDel:function(x){
     var id=x.getAttribute('data-id');S.xfer=S.xfer.filter(function(o){return o.id!==id});save();animNow=false;render();toast('Spostamento annullato');
@@ -1995,6 +2016,8 @@ document.addEventListener('change',function(e){
   if(bk){var n0=num(t.value);if(t.value.trim()===''||!(n0>0))delete S.budget[bk];else S.budget[bk]=round2(n0);save();render();return}
   var f=t.getAttribute&&t.getAttribute('data-filt');
   if(f){filt[f]=t.value;var ml=el('mvList');if(ml)ml.innerHTML=listHtml();return}
+  var xhk=t.getAttribute&&t.getAttribute('data-xh');
+  if(xhk){xHoldAuto=false;xHold[xhk]=t.checked;return}
   var gwid=t.getAttribute&&t.getAttribute('data-gw');
   if(gwid){var gg=S.goals.find(function(o){return o.id===gwid});if(gg){gg.w=t.value==='cash'?'cash':'bank';planOpen.goals=true;save();render()}return}
   var k=t.getAttribute&&t.getAttribute('data-set');if(!k)return;
@@ -2008,7 +2031,7 @@ document.addEventListener('change',function(e){
   save();render();
 });
 document.addEventListener('input',function(e){
-  if(e.target&&e.target.id==='x-amt'){var xp=el('x-prev');if(xp)xp.textContent=xPrevText();return}
+  if(e.target&&e.target.id==='x-amt'){var xp=el('x-prev');if(xp)xp.textContent=xPrevText();if(xHoldAuto)xHoldCalc();var xh=el('x-hold');if(xh)xh.innerHTML=xHoldHtml();return}
   var t=e.target,k=t.getAttribute&&t.getAttribute('data-sim'),r=t.getAttribute&&t.getAttribute('data-simrate'),f=t.getAttribute&&t.getAttribute('data-filt');
   if(f){filt[f]=t.value;var ml=el('mvList');if(ml)ml.innerHTML=listHtml();return}
   if(k){
