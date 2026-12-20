@@ -367,7 +367,7 @@ html.simplemode .qb{padding:24px 12px;font-size:1.25rem}
 <div id="splash" aria-hidden="true"><div class="sp"><svg viewBox="0 0 512 512"><rect class="tile" width="512" height="512" rx="112" fill="#135d73"/><rect class="ol" x="128" y="112" width="256" height="256" rx="78" pathLength="1"/><path class="tl" d="M300 300L394 394" pathLength="1"/><circle class="dot" cx="256" cy="240" r="18"/></svg><div class="wm" aria-label="Quadra"><i>Q</i><i>u</i><i>a</i><i>d</i><i>r</i><i>a</i></div><div class="tg">I tuoi conti, in ordine</div></div></div>
 <script>(function(){var sp=document.getElementById('splash');if(!sp)return;var seen=false;try{seen=sessionStorage.getItem('quadra.splash')==='1';sessionStorage.setItem('quadra.splash','1')}catch(e){}
 var rm=false;try{rm=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
-function go(){sp.classList.add('out');try{if(tm&&old)tm.setAttribute('content',old);document.documentElement.style.background=hb||''}catch(e){}setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},600)}
+function go(){sp.classList.add('out');try{if(window.__qSplashDone)window.__qSplashDone()}catch(e){}try{if(tm&&old)tm.setAttribute('content',old);document.documentElement.style.background=hb||''}catch(e){}setTimeout(function(){if(sp.parentNode)sp.parentNode.removeChild(sp)},600)}
 if(seen){sp.parentNode.removeChild(sp);return}
 var tm=document.querySelector('meta[name=theme-color]'),old=tm?tm.getAttribute('content'):null,hb=document.documentElement.style.background;if(tm)tm.setAttribute('content','#1c8aa0');document.documentElement.style.background='#0e4352';
 sp.addEventListener('click',go);setTimeout(go,rm?700:3200)})();</script>
@@ -1583,7 +1583,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
-   +'<p class="hint">Versione 20 dicembre 2026</p>'
+   +'<p class="hint">Versione 20 dicembre 2026 · agg. 2</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
@@ -2090,6 +2090,7 @@ applyBig();
 walDefaults();applyRecurring();
 try{migrateAlloc()}catch(e){}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+window.__qSplashDone=function(){if(tab==='home'&&!REDUCED){animNow=true;render()}};
 render();
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){var hadCtl=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadCtl&&!window.__rl){window.__rl=1;location.reload()}});navigator.serviceWorker.register('sw.js').then(function(r){r.update()}).catch(function(){})}
 getCap('downloads').then(function(c){
