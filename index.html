@@ -265,6 +265,11 @@ ul.tight{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:4px}
 .hero .hb{height:10px;border-radius:99px;background:rgba(255,255,255,.28);overflow:hidden}
 .hero .hb span{display:block;height:100%;width:0;background:#fff;border-radius:99px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
 .hero .hr{display:flex;justify-content:space-between;gap:12px;font-size:.95rem}
+.hero.hneg{background:linear-gradient(145deg,#7a2f22,#a8452f 60%,#b9603a)}
+.hero .hd{display:flex;justify-content:space-between;gap:12px;font-size:.95rem;padding:3px 0}
+.hero .hd.l{border-top:1px solid rgba(255,255,255,.45);margin-top:4px;padding-top:8px;font-weight:700}
+.hero .hbtn{background:none;border:1px solid rgba(255,255,255,.6);color:#fff;border-radius:12px;min-height:40px;font-weight:600;width:100%}
+.hero .hx{font-size:.85rem;opacity:.92}
 .hero .hm{background:rgba(255,255,255,.17);border-radius:12px;padding:9px 12px;font-size:.95rem;font-weight:600}
 .qbtns{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .qb{border-radius:18px;padding:18px 12px;font-weight:700;font-size:1.1rem;text-align:center;border:1.5px solid var(--line);min-height:60px;background:var(--surface);transition:transform .12s}
@@ -625,6 +630,8 @@ function getCap(n){
 
 /* ---------- Calcoli ---------- */
 function inMonth(k){return S.movs.filter(function(m){return m.date.slice(0,7)===k})}
+function sumV(a){return a.filter(function(m){return m.t==='out'&&!m.xs}).reduce(function(s,m){return s+m.amt},0)}
+function sumX(a){return a.filter(function(m){return m.t==='out'&&m.xs}).reduce(function(s,m){return s+m.amt},0)}
 function sumT(a,t){return a.filter(function(m){return m.t===t}).reduce(function(s,m){return s+m.amt},0)}
 function avgSpend(){
   if(S.spendOverride!=null)return S.spendOverride;
@@ -633,7 +640,7 @@ function avgSpend(){
   var past=keys.filter(function(k){return k!==nowK});
   var use=(past.length?past:keys).slice(-3);
   if(!use.length)return 0;
-  return use.reduce(function(s,k){return s+sumT(inMonth(k),'out')},0)/use.length;
+  return use.reduce(function(s,k){return s+sumV(inMonth(k))},0)/use.length;
 }
 function growth(init,monthly,years,rate){
   var mr=Math.pow(1+rate/100,1/12)-1,b=init,out=[b];
@@ -689,7 +696,7 @@ var CATCOL={'Casa e affitto':'#2a8fae','Mutuo':'#d9694d','Finanziamenti e rate':
 function catCol(c){return CATCOL[catName(c)]||'#7d8c88'}
 function badge(cat){var c=catCol(cat);return '<span class="ib" style="background:'+c+'33;color:'+c+'">'+esc(catName(cat).charAt(0).toUpperCase())+'</span>'}
 var REDUCED=false;try{REDUCED=!!(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){}
-var curAnim=false,animNow=true,setOpen=false;
+var curAnim=false,animNow=true,setOpen=false,heroOpen=false;
 var WIDGETS=[['wallets','I tuoi soldi (conto e contanti)'],['week','Questa settimana'],['upcoming','Prossimi pagamenti'],['cats','Dove vanno i soldi'],['goal','Obiettivo'],['limits','Limiti di spesa'],['fund','Cuscinetto per imprevisti'],['save','Da mettere da parte'],['last','Ultimi movimenti'],['know','Lo sai che…?']];
 function shown(id){return S.show[S.mode][id]!==false}
 function todayS(){return ymd(new Date())}
@@ -858,10 +865,30 @@ function viewHome(){
   var hr=new Date().getHours(),greet=(hr>=5&&hr<12)?'Buongiorno':((hr>=12&&hr<18)?'Buon pomeriggio':'Buonasera');
   var gname=S.name?esc(greet+', '+S.name):esc(greet);
   h+='<div class="hello">'+(S.mode==='simple'?'<b>'+gname+'</b>':gname+'<b>Ecco come stai andando</b>')+(S.name?'':'<button type="button" class="link" data-act="gosettings" style="min-height:32px;padding:0">Come ti chiami?</button>')+'</div>';
-  var pctSpent=inc>0?Math.min(100,out/inc*100):0,msg=homeMsg(inc,out);
-  h+='<section class="hero"><div class="eyebrow">'+(bal>=0?'Questo mese ti restano':'Questo mese sei sotto di')+'</div><div class="hn num" id="hnum" data-v="'+bal+'">'+heroFmt(curAnim?0:bal)+'</div>'
-   +(inc>0?'<div class="hb" role="img" aria-label="Hai speso il '+Math.round(pctSpent)+' per cento delle entrate"><span data-w="'+pctSpent+'" style="width:'+(curAnim?0:pctSpent)+'%"></span></div>':'')
-   +'<div class="hr"><span>Entrate '+eur2.format(inc)+'</span><span>Spese '+eur2.format(out)+'</span></div>'+(msg?'<div class="hm">'+esc(msg)+'</div>':'')+'</section>';
+  var outV=sumV(ms),xsO=sumX(ms),mres=round2(inc-outV),pot=(cur===ym(new Date()))?potNow():null;
+  if(pot!=null){
+    var dvm=dvMonth(cur),rip=round2(pot-(inc-outV-xsO-dvm.sp)),base=Math.max(0,rip)+inc,pctSpent=base>0?Math.min(100,outV/base*100):0;
+    var mm=mres>=0?'Questo mese: entrate meno spese = +'+eur2.format(mres)+'.':'Questo mese hai speso '+eur2.format(-mres)+' più di quanto incassato'+(pot>=0?': coperti dai soldi accumulati.':' e i soldi accumulati sono finiti.');
+    h+='<section class="hero'+(pot<0?' hneg':'')+'"><div class="eyebrow">'+(pot>=0?'Da spendere adesso':'Stai usando cuscinetto o obiettivi')+'</div><div class="hn num" id="hnum" data-v="'+pot+'">'+heroFmt(curAnim?0:pot)+'</div>'
+     +'<div class="hb" role="img" aria-label="Hai speso il '+Math.round(pctSpent)+' per cento di quello che avevi"><span data-w="'+pctSpent+'" style="width:'+(curAnim?0:pctSpent)+'%"></span></div>'
+     +'<div class="hr"><span>Entrate '+eur2.format(inc)+'</span><span>Spese '+eur2.format(outV)+'</span></div><div class="hm">'+esc(mm)+'</div>'
+     +(xsO>0?'<div class="hx">Escluse spese straordinarie: '+eur2.format(xsO)+' (già messe da parte)</div>':'')
+     +'<button type="button" class="hbtn" data-act="herotoggle" aria-expanded="'+heroOpen+'">Vedi il conto completo '+(heroOpen?'▴':'▾')+'</button>'
+     +(heroOpen?'<div>'
+       +'<div class="hd"><span>Riporto dai mesi scorsi</span><span class="num">'+(rip>=0?'+':'−')+eur2.format(Math.abs(rip))+'</span></div>'
+       +'<div class="hd"><span>Entrate del mese</span><span class="num">+'+eur2.format(inc)+'</span></div>'
+       +'<div class="hd"><span>Spese</span><span class="num">−'+eur2.format(outV)+'</span></div>'
+       +'<div class="hd"><span>Messe da parte</span><span class="num">−'+eur2.format(dvm.sp)+'</span></div>'
+       +'<div class="hd"><span>Spese straordinarie</span><span class="num">−'+eur2.format(xsO)+'</span></div>'
+       +'<div class="hd l"><span>Da spendere</span><span class="num">'+eur2.format(pot)+'</span></div></div>':'')
+     +'</section>';
+  }else{
+    var pctSpent=inc>0?Math.min(100,outV/inc*100):0,msg=homeMsg(inc,outV);
+    h+='<section class="hero"><div class="eyebrow">'+(mres>=0?'Questo mese ti restano':'Questo mese sei sotto di')+'</div><div class="hn num" id="hnum" data-v="'+mres+'">'+heroFmt(curAnim?0:mres)+'</div>'
+     +(inc>0?'<div class="hb" role="img" aria-label="Hai speso il '+Math.round(pctSpent)+' per cento delle entrate"><span data-w="'+pctSpent+'" style="width:'+(curAnim?0:pctSpent)+'%"></span></div>':'')
+     +'<div class="hr"><span>Entrate '+eur2.format(inc)+'</span><span>Spese '+eur2.format(outV)+'</span></div>'+(msg?'<div class="hm">'+esc(msg)+'</div>':'')
+     +(xsO>0?'<div class="hx">Escluse spese straordinarie: '+eur2.format(xsO)+'</div>':'')+'</section>';
+  }
   h+='<div class="qbtns"><button type="button" class="qb o" data-act="addout">− Spesa</button><button type="button" class="qb i" data-act="addin">+ Entrata</button></div>';
   var W={wallets:wWallets,week:wWeek,upcoming:wUpcoming,cats:function(){return wCats(ms,out)},goal:wGoal,limits:function(){return wLimits(sp)},fund:wFund,save:function(){return wSave(inc)},last:function(){return wLast(ms)},know:wKnow};
   var pend=dvPending();
@@ -1327,7 +1354,7 @@ function viewPlan(){
   return h+planSave();
 }
 function planSplit(){
-  var ms=inMonth(cur),inc=sumT(ms,'in'),out=sumT(ms,'out'),d=dvMonth(cur);
+  var ms=inMonth(cur),inc=sumT(ms,'in'),out=sumV(ms),xsO=sumX(ms),d=dvMonth(cur);
   var tax=inc*S.tax/100,free=inc-tax-d.sp;
   var h='<p class="small muted">A ogni entrata scegli tu quanto metterne da parte, in euro: l\'app lo divide tra cuscinetto e obiettivi. Qui vedi il riepilogo del mese.</p>';
   if(inc>0){
@@ -1341,7 +1368,8 @@ function planSplit(){
     if(S.tax>0)h+='<div class="cat-row"><span>Tasse e contributi</span><span class="num">'+eur2.format(tax)+'</span></div>';
     h+='<div class="cat-row"><span><b>Disponibile per vivere</b></span><span class="num"><b>'+eur2.format(free)+'</b></span></div>'
      +'<div class="bar out" role="img" aria-label="Spese rispetto al disponibile"><span style="width:'+Math.min(100,free>0?out/free*100:100)+'%"></span></div>'
-     +'<p class="small '+(out>free?'neg':'muted')+'">Hai già speso '+eur2.format(out)+' su '+eur2.format(Math.max(0,free))+' disponibili.'+(out>free?' Stai spendendo più di quanto ti resta.':'')+'</p>';
+     +'<p class="small '+(out>free?'neg':'muted')+'">Hai già speso '+eur2.format(out)+' su '+eur2.format(Math.max(0,free))+' disponibili.'+(out>free?' Stai spendendo più di quanto ti resta.':'')+'</p>'
+     +(xsO>0?'<p class="small muted">Escluse spese straordinarie: '+eur2.format(xsO)+'.</p>':'');
     if(d.pend)h+='<div class="callout info"><b>'+d.pend+(d.pend===1?' entrata da dividere':' entrate da dividere')+'</b><span>Le trovi in Home, con il pulsante "Dividi ora".</span></div>';
   }else{h+='<p class="muted">Registra un\'entrata in questo mese e qui vedrai quanto ne hai messo da parte.</p>'}
   h+='<label class="f" for="s-tax">Tasse e contributi (%), solo se lavori in proprio<input type="text" inputmode="decimal" id="s-tax" data-set="tax" value="'+S.tax+'"></label>'
@@ -1555,7 +1583,7 @@ function settingsBlock(){
    +'<label class="f" for="b-in">Oppure incolla qui il testo del backup<textarea id="b-in" spellcheck="false"></textarea></label>'
    +'<button type="button" class="btn ghost small" data-act="restore" style="align-self:flex-start">Ripristina dal testo</button>'
    +'<div class="err" id="b-msg" role="status" hidden></div>'
-   +'<p class="hint">Versione 16 dicembre 2026</p>'
+   +'<p class="hint">Versione 20 dicembre 2026</p>'
    +'<button type="button" class="btn danger small" data-act="reset" id="b-reset" style="align-self:flex-start">Cancella tutti i dati</button></div></details></section>';
 }
 
@@ -1780,6 +1808,7 @@ var ACT={
   },
   walEdit:function(){walEditing=true;animNow=false;render()},
   walCancel:function(){walEditing=false;animNow=false;render()},
+  herotoggle:function(){heroOpen=!heroOpen;animNow=false;render()},
   xferToggle:function(){xHold={};xHoldAuto=true;xferOpen=!xferOpen;animNow=false;render();var f=el('x-amt');if(f)f.focus()},
   xdir:function(x,v){xDir=v;xHold={};xHoldAuto=true;animNow=false;var a=val('x-amt');render();var f=el('x-amt');if(f){f.value=a;f.focus()}},
   xferDo:function(){
